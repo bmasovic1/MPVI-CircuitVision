@@ -145,6 +145,18 @@ class TrainConfig:
 
 
 @dataclass(frozen=True)
+class DetectConfig:
+    """Pretvaranje klasifikovanih kandidata u detekcije (detector.py)."""
+    # Odabrano na val skupu: NMS prag skoro ne utiče na mAP (<0.001), ali 0.3 daje bolji F1 od 0.5 (duplikati su lažne detekcije)
+    nms_iou: float = 0.3  # preklapanje iznad kojeg se manje pouzdan kandidat uklanja (NMS, nezavisno od klase)
+    min_score: float = 0.0  # detekcije s manjim score-om se ne upisuju; 0 = sve (prag > 0 samo smanjuje recall pri niskom conf)
+
+    def __post_init__(self) -> None:
+        _require(0.0 < self.nms_iou <= 1.0, f"nms_iou mora biti u (0, 1], dobijeno {self.nms_iou!r}")
+        _require(0.0 <= self.min_score < 1.0, f"min_score mora biti u [0, 1), dobijeno {self.min_score!r}")
+
+
+@dataclass(frozen=True)
 class TuneConfig:
     """Mreža hiperparametara za izbor na VALIDACIJSKOM skupu (train.py --tune); kriterij je macro F1 kandidata.
 
@@ -179,16 +191,18 @@ class ExperimentConfig:
     svm: SvmConfig = field(default_factory=SvmConfig)
     train: TrainConfig = field(default_factory=TrainConfig)
     tune: TuneConfig = field(default_factory=TuneConfig)
+    detect: DetectConfig = field(default_factory=DetectConfig)
 
     def results_dir(self, variant: str) -> Path:
         """Folder rezultata varijante, npr. results/exp1_rf (docs/FORMAT.md: results/<eksperiment>/)."""
         _require(variant in VARIANTS, f"nepoznata varijanta {variant!r}; dozvoljene: {VARIANTS}")
         return Path(self.results_root) / f"{EXPERIMENT}_{variant}"
 
-    def predictions_path(self, variant: str, split: str) -> Path:
-        """Putanja predictions_<skup>.json za varijantu."""
+    def predictions_path(self, variant: str, split: str, seed: int | None = None) -> Path:
+        """Putanja predikcija: predictions_<skup>.json, a za model s više seedova predictions_<skup>_seed<N>.json."""
         _require(split in SPLITS, f"nepoznat skup {split!r}; dozvoljeni: {SPLITS}")
-        return self.results_dir(variant) / f"predictions_{split}.json"
+        suffix = "" if seed is None else f"_seed{int(seed)}"
+        return self.results_dir(variant) / f"predictions_{split}{suffix}.json"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

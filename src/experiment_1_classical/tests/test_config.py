@@ -9,7 +9,7 @@ from src.data.deeppcb import NAMES, split_by_group
 from src.experiment_1_classical import config as cfg_mod
 from src.experiment_1_classical.config import (BACKGROUND, DEFECT_CLASSES, CandidateConfig, ExperimentConfig,
                                                FeatureConfig, RandomForestConfig, SplitConfig, SvmConfig, TrainConfig,
-                                               TuneConfig)
+                                               TuneConfig, DetectConfig)
 
 
 def test_default_config_is_valid():
@@ -92,6 +92,10 @@ def test_from_dict_rejects_unknown_or_malformed(data):
     lambda: SvmConfig(gamma="x"),
     lambda: SvmConfig(gamma=-0.1),
     lambda: SvmConfig(gamma=True),
+    lambda: DetectConfig(nms_iou=0.0),
+    lambda: DetectConfig(nms_iou=1.2),
+    lambda: DetectConfig(min_score=-0.1),
+    lambda: DetectConfig(min_score=1.0),
     lambda: TuneConfig(rf_min_samples_leaf=()),
     lambda: TuneConfig(rf_min_samples_leaf=(1, 1)),
     lambda: TuneConfig(rf_min_samples_leaf=(0,)),
@@ -112,6 +116,7 @@ def test_results_paths_follow_format_doc():
     assert cfg.results_dir("rf") == Path("/drive/results/exp1_rf")
     assert cfg.predictions_path("svm", "val") == Path("/drive/results/exp1_svm/predictions_val.json")
     assert cfg.predictions_path("localization_only", "test").name == "predictions_test.json"
+    assert cfg.predictions_path("rf", "val", seed=2) == Path("/drive/results/exp1_rf/predictions_val_seed2.json")
 
 
 def test_results_paths_reject_unknown_names():
