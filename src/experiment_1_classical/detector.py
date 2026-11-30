@@ -101,6 +101,28 @@ class Detector:
         return boxes[keep], scores[keep], cls[keep]
 
 
+def load_detectors(base: ExperimentConfig, variant: str, seeds: tuple[int, ...] | list[int] | None = None,
+                   **detect_overrides: float) -> list[tuple[int | None, Detector]]:
+    """Detektori varijante kao lista (seed, detektor); za `localization_only` jedan detektor sa seedom None.
+
+    `base` daje putanje (data_root, results_root) i, za localization_only, cijelu konfiguraciju; za rf/svm se
+    konfiguracija kandidata i karakteristika uzima iz modela. `detect_overrides` (nms_iou, min_score) zamjenjuju
+    vrijednosti iz konfiguracije modela.
+    """
+    if variant not in VARIANTS:
+        raise ValueError(f"nepoznata varijanta {variant!r}; dozvoljeno: {VARIANTS}")
+    if variant == "localization_only":
+        return [(None, Detector(None, replace(base, detect=replace(base.detect, **detect_overrides))))]
+    seeds = tuple(seeds) if seeds else (base.train.rf_seeds if variant == "rf" else base.train.svm_seeds)
+    out = []
+    for seed in seeds:
+        det = Detector.from_dir(base.results_dir(variant) / f"model_seed{seed}")
+        det.cfg = replace(det.cfg, data_root=base.data_root, results_root=base.results_root,
+                          detect=replace(det.cfg.detect, **detect_overrides))
+        out.append((seed, det))
+    return out
+
+
 def predict_split(detector: Detector, split: str, limit: int | None = None) -> dict[str, Detections]:
     """Predikcije za sve slike skupa: {image_id: (boxes, scores, cls)}; i slika bez detekcija dobija zapis."""
     items = get_items(split, detector.cfg)
@@ -138,17 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     base = replace(base, data_root=a.root or base.data_root, results_root=a.results_root or base.results_root)
     overrides = {k: v for k, v in (("nms_iou", a.nms_iou), ("min_score", a.min_score)) if v is not None}
 
-    if a.variant == "localization_only":
-        jobs = [(None, Detector(None, replace(base, detect=replace(base.detect, **overrides))))]
-    else:
-        seeds = a.seeds or (base.train.rf_seeds if a.variant == "rf" else base.train.svm_seeds)
-        jobs = []
-        for seed in seeds:
-            det = Detector.from_dir(base.results_dir(a.variant) / f"model_seed{seed}")
-            det.cfg = replace(det.cfg, data_root=base.data_root, results_root=base.results_root,
-                              detect=replace(det.cfg.detect, **overrides))
-            jobs.append((seed, det))
-    for seed, det in jobs:
+    for seed, det in load_detectors(base, a.variant, a.seeds, **overrides):
         preds = predict_split(det, a.split, a.limit)
         path = write_predictions(preds, base.predictions_path(a.variant, a.split, seed))
         n = sum(len(p[0]) for p in preds.values())

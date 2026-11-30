@@ -215,6 +215,24 @@ def _train_cli(root, res):
     assert tr.main(["--model", "rf", "--config", str(cfg_path), "--root", str(root), "--results-root", str(res), "--seeds", "0", "1"]) == 0
 
 
+def test_load_detectors_defaults_overrides_and_validation(root, tmp_path):
+    res = tmp_path / "res"
+    _train_cli(root, res)  # istrenirani seedovi 0 i 1
+    base = ExperimentConfig.from_dict({**FAST, "data_root": str(root), "results_root": str(res),
+                                       "train": {"rf_seeds": [0, 1]}})
+    dets = det.load_detectors(base, "rf", nms_iou=0.1, min_score=0.2)
+    assert [s for s, _ in dets] == [0, 1]  # podrazumijevani seedovi iz konfiguracije
+    assert all(d.cfg.detect.nms_iou == 0.1 and d.cfg.detect.min_score == 0.2 for _, d in dets)
+    assert all(d.cfg.data_root == str(root) and d.cfg.results_root == str(res) for _, d in dets)
+    assert [s for s, _ in det.load_detectors(base, "rf", [1])] == [1]
+    ((seed, loc),) = det.load_detectors(base, "localization_only", [5, 6])  # seedovi se ignorišu
+    assert seed is None and loc.model is None
+    with pytest.raises(ValueError):
+        det.load_detectors(base, "knn")
+    with pytest.raises(FileNotFoundError):
+        det.load_detectors(base, "rf", [9])
+
+
 def test_cli_writes_predictions_per_seed_and_localization_only(root, tmp_path, capsys):
     res = tmp_path / "res"
     _train_cli(root, res)
