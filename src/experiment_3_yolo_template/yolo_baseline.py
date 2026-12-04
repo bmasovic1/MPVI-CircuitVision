@@ -73,7 +73,7 @@ def _split_paths(split, yolo_dir=YOLO_DIR):
 # ----------------------------------------------------------------------------- treniranje
 
 def train(model="yolov8n.pt", seed=0, epochs=100, imgsz=640, batch=16, device=None, project="runs/exp3_yolo_baseline",
-          data=DATA_YAML, patience=30, workers=2, fraction=1.0):
+          data=DATA_YAML, patience=100, workers=2, fraction=1.0):
     """Trenira YOLO samo na test slikama (data/yolo) i vraća putanju do best.pt (bira se po validaciji)."""
     from ultralytics import YOLO
 
@@ -180,7 +180,7 @@ def add_train_args(p):
     p.add_argument("--device", default=None, help="npr. 0 za prvi GPU; zadano: Ultralytics bira sam")
     p.add_argument("--project", default="runs/exp3_yolo_baseline", help="gdje se spremaju težine (na Colabu: Google Drive)")
     p.add_argument("--data", default=DATA_YAML)
-    p.add_argument("--patience", type=int, default=30)
+    p.add_argument("--patience", type=int, default=100)
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--fraction", type=float, default=1.0, help="udio trening skupa (za brzu probu, npr. 0.1)")
 
