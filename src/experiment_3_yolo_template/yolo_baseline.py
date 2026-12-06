@@ -70,6 +70,22 @@ def _split_paths(split, yolo_dir=YOLO_DIR):
     return paths
 
 
+def tagged(name, tag=""):
+    """Dodaje oznaku eksperimenta imenu varijante: ("yolo_baseline", "960") -> "yolo_baseline_960"."""
+    return f"{name}_{tag}" if tag else name
+
+
+def check_not_overwriting(project, seeds, overwrite=False):
+    """Prekida ako bi trening prepisao već postojeće težine (Ultralytics ih tiho prepiše zbog exist_ok=True)."""
+    if overwrite:
+        return
+    existing = [str(Path(project) / f"seed{s}" / "weights" / "best.pt") for s in seeds
+                if (Path(project) / f"seed{s}" / "weights" / "best.pt").exists()]
+    if existing:
+        raise SystemExit("Težine već postoje i bile bi prepisane:\n  " + "\n  ".join(existing)
+                         + "\nKoristi --tag za novi eksperiment (npr. --tag 960) ili --overwrite ako je prepisivanje namjerno.")
+
+
 # ----------------------------------------------------------------------------- treniranje
 
 def train(model="yolov8n.pt", seed=0, epochs=100, imgsz=640, batch=16, device=None, project="runs/exp3_yolo_baseline",
@@ -157,6 +173,8 @@ def run(a):
     from src.evaluation.compare import describe_hardware
 
     hardware = describe_hardware()
+    variant = tagged(VARIANT, a.tag)
+    check_not_overwriting(a.project, a.seeds, a.overwrite)
     for seed in a.seeds:
         print(f"\n===== seed {seed} =====")
         best = train(a.model, seed, a.epochs, a.imgsz, a.batch, a.device, a.project, a.data, a.patience, a.workers,
@@ -169,7 +187,7 @@ def run(a):
         for split in a.splits:
             out = Path(a.results_dir) / f"seed{seed}" / f"predictions_{split}.json"
             predict(best, split, out, a.imgsz, a.conf, device=a.device)
-            evaluate_and_log(out, split, seed, ms, hardware, a.csv)
+            evaluate_and_log(out, split, seed, ms, hardware, a.csv, variant=variant)
 
 
 def add_train_args(p):
@@ -183,6 +201,8 @@ def add_train_args(p):
     p.add_argument("--patience", type=int, default=100)
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--fraction", type=float, default=1.0, help="udio trening skupa (za brzu probu, npr. 0.1)")
+    p.add_argument("--tag", default="", help="oznaka eksperimenta (npr. 960): dodaje se imenu varijante, foldera s težinama i foldera s predikcijama")
+    p.add_argument("--overwrite", action="store_true", help="dozvoli prepisivanje postojećih težina")
 
 
 def main():
@@ -212,7 +232,13 @@ def main():
     r.add_argument("--csv", default="results/results.csv", help="gdje se upisuje red s rezultatima (za probu: privremeni fajl)")
 
     a = ap.parse_args()
+    if a.cmd in ("train", "run") and a.tag:  # zadane putanje dobijaju oznaku; izričito zadane se ne diraju
+        if a.project == "runs/exp3_yolo_baseline":
+            a.project = f"runs/exp3_{tagged(VARIANT, a.tag)}"
+        if a.cmd == "run" and a.results_dir == str(RESULTS_DIR):
+            a.results_dir = str(Path("results") / f"{EXPERIMENT}_{tagged(VARIANT, a.tag)}")
     if a.cmd == "train":
+        check_not_overwriting(a.project, [a.seed], a.overwrite)
         best = train(a.model, a.seed, a.epochs, a.imgsz, a.batch, a.device, a.project, a.data, a.patience, a.workers,
                      a.fraction)
         print("Najbolje težine:", best)

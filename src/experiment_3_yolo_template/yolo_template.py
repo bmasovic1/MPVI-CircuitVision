@@ -24,7 +24,8 @@ from PIL import Image
 from src.data.deeppcb import DEFAULT_ROOT, read_split, split_by_group
 from src.data.to_yolo import write_split
 
-from .yolo_baseline import DATA_YAML, EXPERIMENT, add_train_args, evaluate_and_log, predict, time_inference, train
+from .yolo_baseline import (DATA_YAML, EXPERIMENT, add_train_args, check_not_overwriting, evaluate_and_log, predict, tagged,
+                            time_inference, train)
 
 MODES = ("ttd", "tt", "d")
 
@@ -47,8 +48,8 @@ def dataset_dir(mode):
     return Path("data") / f"yolo_template_{mode}"
 
 
-def variant_name(mode):
-    return f"yolo_template_{mode}"
+def variant_name(mode, tag=""):
+    return tagged(f"yolo_template_{mode}", tag)
 
 
 def prepare(mode, root=DEFAULT_ROOT, val_fraction=0.2, seed=42, out=None):
@@ -87,9 +88,10 @@ def run(a):
     from src.evaluation.compare import describe_hardware
 
     d = ensure_prepared(a.mode)
-    variant = variant_name(a.mode)
+    variant = variant_name(a.mode, a.tag)
     hardware = describe_hardware()
     results_dir = Path(a.results_dir) if a.results_dir else Path("results") / f"{EXPERIMENT}_{variant}"
+    check_not_overwriting(a.project, a.seeds, a.overwrite)
     for seed in a.seeds:
         print(f"\n===== {variant}, seed {seed} =====")
         best = train(a.model, seed, a.epochs, a.imgsz, a.batch, a.device, a.project, str(d / "dataset.yaml"), a.patience,
@@ -118,7 +120,7 @@ def main():
                    help="test samo za konačno poređenje, ne za podešavanje")
     r.add_argument("--conf", type=float, default=0.001)
     r.add_argument("--no-time", action="store_true")
-    r.add_argument("--results-dir", default=None, help="zadano: results/exp3_yolo_template_<mode>")
+    r.add_argument("--results-dir", default=None, help="zadano: results/exp3_yolo_template_<mode>[_<tag>]")
     r.add_argument("--csv", default="results/results.csv")
     a = ap.parse_args()
     if a.cmd == "run" and a.data != DATA_YAML:
@@ -127,7 +129,7 @@ def main():
         prepare(a.mode)
     else:
         if a.project == "runs/exp3_yolo_baseline":  # zadana putanja iz baselinea bi pomiješala težine različitih varijanti
-            a.project = f"runs/exp3_{variant_name(a.mode)}"
+            a.project = f"runs/exp3_{variant_name(a.mode, a.tag)}"
         run(a)
 
 
