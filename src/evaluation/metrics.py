@@ -82,6 +82,12 @@ def save_predictions(preds, path):
     Path(path).write_text(json.dumps(out), encoding="utf-8")
 
 
+def drop_images(gts, preds, ids):
+    """Izuzima slike s datim ID-evima iz ground trutha i predikcija (analiza osjetljivosti, npr. slika s ucrtanim oznakama)."""
+    ids = set(ids)
+    return ({k: v for k, v in gts.items() if k not in ids}, {k: v for k, v in preds.items() if k not in ids})
+
+
 def prediction_errors(preds):
     """Neispravnosti zbog kojih se rezultati ne smiju računati (prazna lista = u redu)."""
     errs = []
