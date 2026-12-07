@@ -7,6 +7,9 @@ Primjeri (iz korijena repoa):
     # pravi trening, checkpointi na Google Drive (Colab)
     python -m src.experiment_2_faster_rcnn.train --epochs 24 --out /content/drive/MyDrive/circuitvision/exp2/run1
 
+    # varijanta s template slikom (ulaz: test, template i njihova razlika)
+    python -m src.experiment_2_faster_rcnn.train --epochs 24 --input template --out /content/drive/MyDrive/circuitvision/exp2/template1
+
     # nastavak prekinutog treninga (npr. kad Colab prekine sesiju)
     python -m src.experiment_2_faster_rcnn.train --epochs 24 --out <isti folder> --resume <isti folder>/last.pth
 
@@ -27,7 +30,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, Subset
 
-from src.experiment_2_faster_rcnn.dataset import DeepPCBDetection, RandomFlip, collate_fn
+from src.experiment_2_faster_rcnn.dataset import INPUT_MODES, DeepPCBDetection, RandomFlip, collate_fn
 from src.experiment_2_faster_rcnn.model import build_model
 
 LOSS_KEYS = ["loss_classifier", "loss_box_reg", "loss_objectness", "loss_rpn_box_reg"]
@@ -39,6 +42,8 @@ def parse_args():
     p.add_argument("--batch-size", type=int, default=4)
     p.add_argument("--lr", type=float, default=0.01, help="početni learning rate (SGD)")
     p.add_argument("--min-size", type=int, default=800, help="kraća strana slike unutar modela")
+    p.add_argument("--input", dest="input_mode", choices=INPUT_MODES, default="test",
+                   help="test = samo testna slika; template = test, template i njihova razlika")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--limit", type=int, default=0, help="koristi samo prvih N slika (0 = sve); za probni trening")
     p.add_argument("--workers", type=int, default=2)
@@ -84,7 +89,7 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    dataset = DeepPCBDetection("train", transforms=RandomFlip())
+    dataset = DeepPCBDetection("train", transforms=RandomFlip(), input_mode=args.input_mode)
     if args.limit:
         dataset = Subset(dataset, range(min(args.limit, len(dataset))))
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True, num_workers=args.workers,

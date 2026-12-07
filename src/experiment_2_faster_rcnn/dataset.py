@@ -1,8 +1,9 @@
 """DeepPCB u obliku koji očekuje torchvision Faster R-CNN.
 
 Svaki uzorak je par (image, target):
-- image:  float tensor (3, 640, 640), vrijednosti 0-1. Slike su sive (binarne), pa se isti kanal
-          ponavlja tri puta jer pretrained model (COCO) očekuje RGB ulaz.
+- image:  float tensor (3, 640, 640), vrijednosti 0-1. Pretrained model (COCO) očekuje 3 kanala:
+          input_mode='test'     testna slika ponovljena tri puta (slike su sive, binarne);
+          input_mode='template' testna slika, ispravna (template) slika i njihova apsolutna razlika.
 - target: dict s ključevima
           boxes    float tensor (N, 4), pikseli originalne slike, (x1, y1, x2, y2)
           labels   int64 tensor (N,), klase 1-6 kao u DeepPCB-u (0 je pozadina u torchvisionu)
@@ -17,6 +18,8 @@ from PIL import Image
 from src.data.deeppcb import DEFAULT_ROOT, NAMES, read_ann
 from src.evaluation.metrics import get_split_items, image_id
 
+INPUT_MODES = ("test", "template")
+
 
 def load_gray(path):
     """Učitava sliku kao sivu (neke DeepPCB slike su u RGB modu, pa se normalizuje na 'L')."""
@@ -27,19 +30,27 @@ class DeepPCBDetection(torch.utils.data.Dataset):
     """Testne slike DeepPCB-a s anotacijama, za split 'train', 'val' ili 'test'.
 
     transforms: opcionalna funkcija (image, target) -> (image, target), npr. augmentacija.
+    input_mode: 'test' (samo testna slika) ili 'template' (test, template i razlika).
     """
 
-    def __init__(self, split="train", root=DEFAULT_ROOT, transforms=None):
+    def __init__(self, split="train", root=DEFAULT_ROOT, transforms=None, input_mode="test"):
+        if input_mode not in INPUT_MODES:
+            raise ValueError(f"input_mode mora biti jedan od {INPUT_MODES}, a ne {input_mode!r}")
         self.items = get_split_items(split, root)
         self.transforms = transforms
+        self.input_mode = input_mode
 
     def __len__(self):
         return len(self.items)
 
     def __getitem__(self, idx):
         item = self.items[idx]
-        gray = torch.from_numpy(load_gray(item["test"]))
-        image = gray.unsqueeze(0).repeat(3, 1, 1)  # (3, H, W)
+        test = torch.from_numpy(load_gray(item["test"]))
+        if self.input_mode == "template":
+            temp = torch.from_numpy(load_gray(item["temp"]))
+            image = torch.stack([test, temp, (test - temp).abs()])  # (3, H, W)
+        else:
+            image = test.unsqueeze(0).repeat(3, 1, 1)  # (3, H, W)
 
         rows = read_ann(item["ann"])
         boxes = torch.tensor([r[:4] for r in rows], dtype=torch.float32).reshape(-1, 4)
