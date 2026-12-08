@@ -66,7 +66,7 @@ Sva četiri eksperimenta su planirani ciljevi. RT-DETR i Faster R-CNN mogu zahti
 
 ## Podjela odgovornosti
 
-- **Član 1:** implementacija i eksperimentalna analiza OpenCV + SVM/Random Forest pristupa.
+- **Nedim Džindo:** implementacija i eksperimentalna analiza OpenCV + SVM/Random Forest pristupa.
 - **Član 2:** implementacija i eksperimentalna analiza Faster R-CNN pristupa, uključujući vlastiti dataset loader.
 - **Berin Mašović:** YOLO baseline, YOLO + template i ablacija; čuva kontrolisane uslove poređenja; piše zajedničku evaluaciju i kod za robusnost.
 - **Član 4:** implementacija i eksperimentalna analiza RT-DETR pristupa.
