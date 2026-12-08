@@ -1,4 +1,4 @@
-"""Testovi za eksperiment 4: pretvaranje predikcija, imena varijanti i zaštita od prepisivanja.
+"""Testovi za eksperiment 4: pretvaranje predikcija, imena varijanti, zaštita od prepisivanja i popis slika.
 
 Ne trebaju GPU ni Ultralytics. Pokretanje (iz korijena projekta):  python -m pytest src/experiment_4_rtdetr/tests
 """
@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 from src.evaluation.metrics import prediction_errors
-from src.experiment_4_rtdetr.rtdetr import check_not_overwriting, image_id_from_path, results_to_preds, tagged
+from src.experiment_4_rtdetr.rtdetr import (_split_paths, check_not_overwriting, image_id_from_path, results_to_preds,
+                                            tagged)
 
 
 class _T:  # lažni torch tenzor
@@ -69,3 +70,16 @@ def test_check_not_overwriting(tmp_path):
     with pytest.raises(SystemExit):
         check_not_overwriting(tmp_path, [0])
     check_not_overwriting(tmp_path, [0], overwrite=True)
+
+
+def test_split_paths_sorted(tmp_path):
+    d = tmp_path / "images" / "val"
+    d.mkdir(parents=True)
+    for n in ["20085002_test.jpg", "20085000_test.jpg", "20085001_test.jpg"]:
+        (d / n).write_bytes(b"x")
+    assert [p.name for p in _split_paths("val", tmp_path)] == ["20085000_test.jpg", "20085001_test.jpg", "20085002_test.jpg"]
+
+
+def test_split_paths_missing_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        _split_paths("val", tmp_path)

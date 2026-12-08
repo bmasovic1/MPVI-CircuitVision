@@ -1,18 +1,42 @@
 """Eksperiment 4: RT-DETR (ulaz je samo test slika, bez template slike).
 
 U poređenju je kontrola za YOLO + template, a služi i za pitanje 4 iz docs/PLAN.md (ponašanje na sitnim defektima).
-Konvencije prate src/experiment_3_yolo_template/yolo_baseline.py (isti format predikcija, imena varijanti i putanje).
+Konvencije prate src/experiment_3_yolo_template/yolo_baseline.py (isti format predikcija, imena varijanti i putanje,
+ista verzija Ultralyticsa i iste augmentacije). Treniranje treba GPU (Google Colab); ostalo radi i lokalno.
 
-Ovaj fajl se gradi korak po korak. Za sada sadrži samo pomoćne funkcije koje ne trebaju GPU ni Ultralytics:
-pretvaranje Ultralytics rezultata u zajednički format (docs/FORMAT.md), imena varijanti i zaštitu od prepisivanja težina.
+Ovaj fajl se gradi korak po korak. Za sada: pomoćne funkcije, treniranje i predikcije.
+
+Iz korijena projekta:
+  python scripts/download_data.py
+  python -m src.data.to_yolo
+  python -m src.experiment_4_rtdetr.rtdetr train --seed 0
+  python -m src.experiment_4_rtdetr.rtdetr predict --weights runs/exp4_rtdetr/seed0/weights/best.pt --split val
+
+Uz težine se upisuje train_info.json (trajanje, sekunde po epohi, vršna GPU memorija, hiperparametri, hardver) jer
+docs/PLAN.md traži da se to dokumentuje za RT-DETR.
 """
+import argparse
+import json
+import time
 from pathlib import Path
 
 import numpy as np
 
 EXPERIMENT = "exp4"
+# Ista verzija Ultralyticsa kao u eksperimentu 3 (src/experiment_3_yolo_template/yolo_baseline.py), radi uporedivosti.
+ULTRALYTICS_VERSION = "8.4.204"
 VARIANT = "rtdetr"
+DATA_YAML = "data/yolo/dataset.yaml"
+# Iste augmentacije kao u eksperimentu 3; sve ostalo su zadane vrijednosti Ultralyticsa.
+AUG = {"hsv_h": 0.0, "hsv_s": 0.0}
+YOLO_DIR = "data/yolo"
+RESULTS_DIR = Path("results") / f"{EXPERIMENT}_{VARIANT}"
+# RT-DETR nema NMS pa nema ni 'iou' praga; max_det je isti kao kod YOLO baselinea radi jednakih uslova
+# (DeepPCB ima najviše 15 defekata po slici).
+MAX_DET = 100
 
+
+# ----------------------------------------------------------------------------- pomoćne funkcije
 
 def image_id_from_path(path):
     """Ime slike u FORMAT.md obliku: bez nastavka i bez _test (npr. 20085000_test.jpg -> 20085000)."""
@@ -37,6 +61,24 @@ def results_to_preds(results, image_ids):
     return preds
 
 
+def check_ultralytics_version():
+    """Ispisuje verziju Ultralyticsa i upozorava ako se razlikuje od dogovorene."""
+    import ultralytics
+
+    v = getattr(ultralytics, "__version__", "?")
+    print(f"Ultralytics {v}")
+    if v != ULTRALYTICS_VERSION:
+        print(f"UPOZORENJE: dogovorena verzija je {ULTRALYTICS_VERSION}; rezultati različitih verzija nisu uporedivi.")
+
+
+def _split_paths(split, yolo_dir=YOLO_DIR):
+    folder = Path(yolo_dir) / "images" / split
+    paths = sorted([*folder.glob("*.jpg"), *folder.glob("*.png")])
+    if not paths:
+        raise FileNotFoundError(f"nema slika u {folder}; pokrenuti: python -m src.data.to_yolo")
+    return paths
+
+
 def tagged(name, tag=""):
     """Dodaje oznaku eksperimenta imenu varijante: ("rtdetr", "960") -> "rtdetr_960"."""
     return f"{name}_{tag}" if tag else name
@@ -51,3 +93,114 @@ def check_not_overwriting(project, seeds, overwrite=False):
     if existing:
         raise SystemExit("Težine već postoje i bile bi prepisane:\n  " + "\n  ".join(existing)
                          + "\nKoristi --tag za novi eksperiment (npr. --tag 960) ili --overwrite ako je prepisivanje namjerno.")
+
+
+# ----------------------------------------------------------------------------- treniranje
+
+def train(model="rtdetr-l.pt", seed=0, epochs=100, imgsz=640, batch=16, device=None, project="runs/exp4_rtdetr",
+          data=DATA_YAML, patience=100, workers=2, fraction=1.0, deterministic=True):
+    """Trenira RT-DETR samo na test slikama (data/yolo) i vraća putanju do best.pt (bira se po validaciji).
+
+    Zapisuje train_info.json pored težina (docs/PLAN.md: trajanje, memorija, hiperparametri, seed, hardver).
+    """
+    import torch
+    from ultralytics import RTDETR
+
+    from src.evaluation.compare import describe_hardware
+
+    check_ultralytics_version()
+    project = str(Path(project).resolve())  # apsolutna putanja, da Ultralytics ne ubaci svoj runs/detect folder
+    m = RTDETR(model)
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+    t0 = time.time()
+    m.train(data=str(Path(data).resolve()), epochs=epochs, imgsz=imgsz, batch=batch, seed=seed,
+            deterministic=deterministic, device=device, project=project, name=f"seed{seed}", exist_ok=True,
+            patience=patience, workers=workers, fraction=fraction, **AUG)
+    seconds = time.time() - t0
+    save_dir = Path(m.trainer.save_dir)
+    done = int(getattr(m.trainer, "epoch", epochs - 1)) + 1  # ranije zaustavljanje (patience) skraćuje trening
+    info = {"experiment": EXPERIMENT, "model": model, "seed": seed, "epochs_requested": epochs, "epochs_done": done,
+            "imgsz": imgsz, "batch": batch, "patience": patience, "fraction": fraction, "deterministic": deterministic,
+            "augmentation": AUG, "ultralytics": ULTRALYTICS_VERSION, "train_seconds": round(seconds, 1),
+            "seconds_per_epoch": round(seconds / max(done, 1), 1), "hardware": describe_hardware(),
+            "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2) if torch.cuda.is_available() else None}
+    (save_dir / "train_info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(info, indent=2, ensure_ascii=False))
+    return save_dir / "weights" / "best.pt"
+
+
+# ----------------------------------------------------------------------------- predikcije
+
+def predict(weights, split="val", out=None, imgsz=640, conf=0.001, batch=16, device=None, yolo_dir=YOLO_DIR,
+            max_det=MAX_DET):
+    """Predikcije na validaciji ili testu u formatu iz docs/FORMAT.md.
+
+    Pouzdanost se spušta na 0.001 da evaluacija vidi i slabe predikcije (potrebno za mAP); prag 0.25 za P/R/F1
+    primjenjuje sama evaluacija.
+    """
+    from ultralytics import RTDETR
+
+    from src.evaluation.metrics import save_predictions
+
+    paths = _split_paths(split, yolo_dir)
+    ids = [image_id_from_path(p) for p in paths]
+    model = RTDETR(str(weights))
+    results = model.predict(source=[str(p) for p in paths], imgsz=imgsz, conf=conf, batch=batch, device=device,
+                            max_det=max_det, verbose=False, stream=True)
+    preds = results_to_preds(results, ids)
+    out = Path(out) if out else RESULTS_DIR / f"predictions_{split}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    save_predictions(preds, out)
+    print(f"Predikcije ({len(preds)} slika) zapisane u {out}")
+    return out
+
+
+# ----------------------------------------------------------------------------- CLI
+
+def add_train_args(p):
+    p.add_argument("--model", default="rtdetr-l.pt", help="predtrenirane težine (npr. rtdetr-l.pt, rtdetr-x.pt)")
+    p.add_argument("--epochs", type=int, default=100)
+    p.add_argument("--imgsz", type=int, default=640)
+    p.add_argument("--batch", type=int, default=16, help="ako ponestane GPU memorije (OOM), smanji na 8")
+    p.add_argument("--device", default=None, help="npr. 0 za prvi GPU; zadano: Ultralytics bira sam")
+    p.add_argument("--project", default="runs/exp4_rtdetr", help="gdje se spremaju težine (na Colabu: Google Drive)")
+    p.add_argument("--data", default=DATA_YAML)
+    p.add_argument("--patience", type=int, default=100)
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--fraction", type=float, default=1.0, help="udio trening skupa (za brzu probu, npr. 0.1)")
+    p.add_argument("--tag", default="", help="oznaka eksperimenta (npr. 960): dodaje se imenu varijante i foldera s težinama")
+    p.add_argument("--overwrite", action="store_true", help="dozvoli prepisivanje postojećih težina")
+    p.add_argument("--no-deterministic", action="store_true", help="isključi deterministic=True ako ga RT-DETR ne podnosi")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="RT-DETR (samo test slika)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    t = sub.add_parser("train", help="samo treniranje")
+    add_train_args(t)
+    t.add_argument("--seed", type=int, default=0)
+
+    p = sub.add_parser("predict", help="predikcije iz gotovih težina")
+    p.add_argument("--weights", required=True)
+    p.add_argument("--split", default="val", choices=["val", "test"])
+    p.add_argument("--out")
+    p.add_argument("--imgsz", type=int, default=640)
+    p.add_argument("--conf", type=float, default=0.001)
+    p.add_argument("--device", default=None)
+
+    a = ap.parse_args()
+    if a.cmd == "train":
+        if a.tag and a.project == "runs/exp4_rtdetr":  # zadana putanja dobija oznaku; izričito zadana se ne dira
+            a.project = f"runs/{EXPERIMENT}_{tagged(VARIANT, a.tag)}"
+        check_not_overwriting(a.project, [a.seed], a.overwrite)
+        best = train(a.model, a.seed, a.epochs, a.imgsz, a.batch, a.device, a.project, a.data, a.patience, a.workers,
+                     a.fraction, deterministic=not a.no_deterministic)
+        print("Najbolje težine:", best)
+    else:
+        predict(a.weights, a.split, a.out, a.imgsz, a.conf, device=a.device)
+
+
+if __name__ == "__main__":
+    main()
