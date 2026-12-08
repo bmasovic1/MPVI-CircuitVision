@@ -146,9 +146,13 @@ def predict(weights, split="val", out=None, imgsz=640, conf=0.001, batch=16, dev
     paths = _split_paths(split, yolo_dir)
     ids = [image_id_from_path(p) for p in paths]
     model = RTDETR(str(weights))
-    results = model.predict(source=[str(p) for p in paths], imgsz=imgsz, conf=conf, batch=batch, device=device,
-                            max_det=max_det, verbose=False, stream=True)
-    preds = results_to_preds(results, ids)
+    preds = {}
+    for i in range(0, len(paths), batch):
+        chunk_paths = [str(p) for p in paths[i : i + batch]]
+        chunk_ids = ids[i : i + batch]
+        results = model.predict(source=chunk_paths, imgsz=imgsz, conf=conf, batch=len(chunk_paths),
+                                device=device, max_det=max_det, verbose=False, stream=True)
+        preds.update(results_to_preds(results, chunk_ids))
     out = Path(out) if out else RESULTS_DIR / f"predictions_{split}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     save_predictions(preds, out)
