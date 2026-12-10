@@ -4,13 +4,15 @@ U poređenju je kontrola za YOLO + template, a služi i za pitanje 4 iz docs/PLA
 Konvencije prate src/experiment_3_yolo_template/yolo_baseline.py (isti format predikcija, imena varijanti i putanje,
 ista verzija Ultralyticsa i iste augmentacije). Treniranje treba GPU (Google Colab); ostalo radi i lokalno.
 
-Ovaj fajl se gradi korak po korak. Za sada: pomoćne funkcije, treniranje i predikcije.
+Ovaj fajl se gradi korak po korak. Za sada: pomoćne funkcije, treniranje, predikcije, vrijeme inferencije,
+evaluacija i upis u results/results.csv.
 
 Iz korijena projekta:
   python scripts/download_data.py
   python -m src.data.to_yolo
   python -m src.experiment_4_rtdetr.rtdetr train --seed 0
   python -m src.experiment_4_rtdetr.rtdetr predict --weights runs/exp4_rtdetr/seed0/weights/best.pt --split val
+  python -m src.experiment_4_rtdetr.rtdetr run --seeds 0 --splits val   # sve odjednom, po seedu
 
 Uz težine se upisuje train_info.json (trajanje, sekunde po epohi, vršna GPU memorija, hiperparametri, hardver) jer
 docs/PLAN.md traži da se to dokumentuje za RT-DETR.
@@ -160,6 +162,70 @@ def predict(weights, split="val", out=None, imgsz=640, conf=0.001, batch=16, dev
     return out
 
 
+def time_inference(weights, split="val", n=110, imgsz=640, conf=0.001, device=None, yolo_dir=YOLO_DIR):
+    """Vrijeme inferencije po slici (batch 1, 10 zagrijavanja, prosjek 100 slika) prema protokolu iz FORMAT.md."""
+    from PIL import Image
+    from ultralytics import RTDETR
+
+    from src.evaluation.compare import measure_inference_time
+
+    model = RTDETR(str(weights))
+    # slike se učitavaju unaprijed i ne mjere se; Ultralytics za numpy nizove očekuje BGR redoslijed kanala
+    imgs = [np.array(Image.open(p).convert("RGB"))[:, :, ::-1].copy() for p in _split_paths(split, yolo_dir)[:n]]
+    sync = None
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            sync = torch.cuda.synchronize
+    except Exception:
+        pass
+    return measure_inference_time(lambda x: model.predict(x, imgsz=imgsz, conf=conf, max_det=MAX_DET, device=device,
+                                                          verbose=False), imgs, warmup=10, runs=100, sync=sync)
+
+
+# ----------------------------------------------------------------------------- evaluacija i upis rezultata
+
+def evaluate_and_log(pred_path, split, seed, ms_per_image=None, hardware=None, csv_path="results/results.csv",
+                     variant=VARIANT):
+    """Zajednička evaluacija nad fajlom s predikcijama + red u results.csv."""
+    from src.evaluation.compare import append_result, result_row
+    from src.evaluation.metrics import evaluate, format_report, load_ground_truth, load_predictions, validate_predictions
+
+    gts = load_ground_truth(split)
+    preds = load_predictions(pred_path)
+    for w in validate_predictions(gts, preds):
+        print("UPOZORENJE:", w)
+    res = evaluate(gts, preds)
+    print(format_report(res))
+    row = result_row(EXPERIMENT, variant, seed, split, res, ms_per_image, hardware)
+    append_result(row, csv_path)
+    print(f"Red upisan u {csv_path}")
+    return res
+
+
+def run(a):
+    """Za svaki seed: trening, vrijeme inferencije, predikcije, evaluacija i red u results.csv."""
+    from src.evaluation.compare import describe_hardware
+
+    hardware = describe_hardware()
+    variant = tagged(VARIANT, a.tag)
+    check_not_overwriting(a.project, a.seeds, a.overwrite)
+    for seed in a.seeds:
+        print(f"\n===== seed {seed} =====")
+        best = train(a.model, seed, a.epochs, a.imgsz, a.batch, a.device, a.project, a.data, a.patience, a.workers,
+                     a.fraction, deterministic=not a.no_deterministic)
+        ms = None
+        if not a.no_time:
+            t = time_inference(best, imgsz=a.imgsz, conf=a.conf, device=a.device)
+            ms = t["ms_mean"]
+            print(f"Vrijeme inferencije: {ms:.1f} ms po slici ({t['hardware']})")
+        for split in a.splits:
+            out = Path(a.results_dir) / f"seed{seed}" / f"predictions_{split}.json"
+            predict(best, split, out, a.imgsz, a.conf, batch=a.pred_batch, device=a.device)
+            evaluate_and_log(out, split, seed, ms, hardware, a.csv, variant=variant)
+
+
 # ----------------------------------------------------------------------------- CLI
 
 def add_train_args(p):
@@ -194,16 +260,31 @@ def main():
     p.add_argument("--conf", type=float, default=0.001)
     p.add_argument("--device", default=None)
 
+    r = sub.add_parser("run", help="treniranje + vrijeme + predikcije + evaluacija + results.csv za svaki seed")
+    add_train_args(r)
+    r.add_argument("--seeds", type=int, nargs="+", default=[0])
+    r.add_argument("--splits", nargs="+", default=["val"], choices=["val", "test"],
+                   help="test samo za konačno poređenje, ne za podešavanje")
+    r.add_argument("--conf", type=float, default=0.001)
+    r.add_argument("--pred-batch", type=int, default=16, help="veličina paketa pri predikciji (ne utiče na rezultate)")
+    r.add_argument("--no-time", action="store_true", help="preskoči mjerenje vremena")
+    r.add_argument("--results-dir", default=str(RESULTS_DIR), help="gdje idu predikcije (za probu: privremeni folder)")
+    r.add_argument("--csv", default="results/results.csv", help="gdje se upisuje red s rezultatima (za probu: privremeni fajl)")
+
     a = ap.parse_args()
+    if a.cmd in ("train", "run") and a.tag and a.project == "runs/exp4_rtdetr":
+        a.project = f"runs/{EXPERIMENT}_{tagged(VARIANT, a.tag)}"  # zadana putanja dobija oznaku; izričito zadana se ne dira
+    if a.cmd == "run" and a.tag and a.results_dir == str(RESULTS_DIR):
+        a.results_dir = str(Path("results") / f"{EXPERIMENT}_{tagged(VARIANT, a.tag)}")
     if a.cmd == "train":
-        if a.tag and a.project == "runs/exp4_rtdetr":  # zadana putanja dobija oznaku; izričito zadana se ne dira
-            a.project = f"runs/{EXPERIMENT}_{tagged(VARIANT, a.tag)}"
         check_not_overwriting(a.project, [a.seed], a.overwrite)
         best = train(a.model, a.seed, a.epochs, a.imgsz, a.batch, a.device, a.project, a.data, a.patience, a.workers,
                      a.fraction, deterministic=not a.no_deterministic)
         print("Najbolje težine:", best)
-    else:
+    elif a.cmd == "predict":
         predict(a.weights, a.split, a.out, a.imgsz, a.conf, device=a.device)
+    else:
+        run(a)
 
 
 if __name__ == "__main__":
