@@ -16,7 +16,7 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] Skelet repoa, učitavanje DeepPCB-a, podjela po grupama, konverzija u YOLO format
 - [x] Zajednička evaluacija (`src/evaluation/`): metrike, analiza grešaka, poređenje i robusnost
 - [x] EDA (distribucija klasa, veličine boxova i pregled anotacija)
-- [ ] Eksperiment 1: OpenCV + Random Forest/SVM
+- [ ] Eksperiment 1: OpenCV + ResNet-18
 - [ ] Eksperiment 2: Faster R-CNN
 - [ ] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija
 - [ ] Eksperiment 4: RT-DETR
@@ -36,7 +36,7 @@ Potpun opis problema i pregled literature: [`docs/PROBLEM.md`](docs/PROBLEM.md).
 
 ## Četiri eksperimenta
 
-1. **OpenCV + SVM/Random Forest** – oduzimanje testne i template slike, obrada razlike, izdvajanje kandidata za defekte i klasifikacija pronađenih regija.
+1. **OpenCV + ResNet-18** – prepoznavanje i klasifikaciju defekata na štampanim pločama (PCB) primjenom dubokog učenja, korištenjem OpenCV biblioteke za obradu slika i ResNet-18 neuronske mreže za detekciju i klasifikaciju grešaka..
 2. **Faster R-CNN** – dvostepeni detektor objekata implementiran pomoću torchvision.
 3. **YOLO + template** – kontrolisano poređenje običnog YOLO baseline modela s varijantom koja koristi testnu sliku, template sliku i njihovu razliku. Ablacijom se ispituje doprinos pojedinačnih ulaza.
 4. **RT-DETR** – transformer-based detektor objekata.
@@ -72,7 +72,7 @@ Svi modeli se mjere istim kodom, na istom validacijskom skupu; test skup se kori
 
 ```text
 src/data/                         učitavanje, validacija i konverzija podataka
-src/experiment_1_classical/       OpenCV oduzimanje + Random Forest/SVM
+src/experiment_1_resnet/       OpenCV + ResNet-18
 src/experiment_2_faster_rcnn/     Faster R-CNN (torchvision)
 src/experiment_3_yolo_template/   YOLO baseline, YOLO + template, ablacija
 src/experiment_4_rtdetr/          RT-DETR
@@ -96,7 +96,7 @@ Konačna imena nosilaca upisati nakon dogovora unutar tima. Svaki nosilac eksper
 
 | Član | Zadatak | Folder |
 |---|---|---|
-| Nedim Džindo | Eksperiment 1: OpenCV + Random Forest/SVM | `src/experiment_1_classical/` |
+| Nedim Džindo | Eksperiment 1: OpenCV + ResNet-18 | `src/experiment_1_resnet/` |
 | Hatab Yahia-Aissa | Eksperiment 2: Faster R-CNN | `src/experiment_2_faster_rcnn/` |
 | Berin Mašović | Eksperiment 3: YOLO baseline + YOLO + template + ablacija; zajednička evaluacija | `src/experiment_3_yolo_template/`, `src/evaluation/` |
 | Asmir Prašović | Eksperiment 4: RT-DETR | `src/experiment_4_rtdetr/` |
