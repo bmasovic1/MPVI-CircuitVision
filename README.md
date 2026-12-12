@@ -36,7 +36,7 @@ Potpun opis problema i pregled literature: [`docs/PROBLEM.md`](docs/PROBLEM.md).
 
 ## Četiri eksperimenta
 
-1. **OpenCV + ResNet-18** – prepoznavanje i klasifikaciju defekata na štampanim pločama (PCB) primjenom dubokog učenja, korištenjem OpenCV biblioteke za obradu slika i ResNet-18 neuronske mreže za detekciju i klasifikaciju grešaka..
+1. **OpenCV + ResNet-18** – prepoznavanje i klasifikacija defekata na štampanim pločama, korištenjem OpenCV biblioteke za obradu slika i ResNet-18 neuronske mreže za detekciju i klasifikaciju grešaka..
 2. **Faster R-CNN** – dvostepeni detektor objekata implementiran pomoću torchvision.
 3. **YOLO + template** – kontrolisano poređenje običnog YOLO baseline modela s varijantom koja koristi testnu sliku, template sliku i njihovu razliku. Ablacijom se ispituje doprinos pojedinačnih ulaza.
 4. **RT-DETR** – transformer-based detektor objekata.
