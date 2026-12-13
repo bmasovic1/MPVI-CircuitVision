@@ -18,9 +18,10 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] EDA (distribucija klasa, veličine boxova i pregled anotacija)
 - [ ] Eksperiment 1: OpenCV + Random Forest/SVM
 - [ ] Eksperiment 2: Faster R-CNN
-- [ ] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija
+- [x] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
+- [x] Eksperiment 3: robustnost (šum, zamućenje, kontrast, svjetlina, pomak test slike) i analiza osjetljivosti (rezultati u [`docs/experiments.md`](docs/experiments.md))
 - [ ] Eksperiment 4: RT-DETR
-- [ ] Robusnost modela, demo, poster i izvještaj
+- [ ] Robusnost ostalih eksperimenata (za eksperiment 3 je završena, vidi gore), demo, poster i izvještaj
 
 Plan rada, istraživačka pitanja i nosioci: [`docs/PLAN.md`](docs/PLAN.md) · Format predikcija i alati za evaluaciju: [`docs/FORMAT.md`](docs/FORMAT.md) · Dnevnik eksperimenata: [`docs/experiments.md`](docs/experiments.md)
 
@@ -56,6 +57,37 @@ python -m src.evaluation.check_fake                    # provjera evaluacije, mo
 Modeli se treniraju na Google Colabu (GPU), gdje su dostupni i ostali paketi (`ultralytics`, `torch`, `torchvision`).
 Puni popis paketa je u `requirements.txt`; lokalna instalacija svih paketa nije potrebna za podatke i evaluaciju.
 
+## Rezultati eksperimenta 3 (YOLOv8n, test skup, 500 slika)
+
+Isti model, iste epohe (100, bez ranog zaustavljanja), rezolucija, podjela i seedovi (0, 1, 2); mijenja se samo ulaz. Vrijednosti su prosjek ± odstupanje preko 3 seeda. T = test slika, P = template, D = |T − P|.
+
+| Varijanta | Ulaz (kanali) | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| baseline | T, T, T | 0.962 ± 0.004 | 0.740 ± 0.017 | 0.945 ± 0.008 | 0.929 ± 0.011 | 0.937 ± 0.004 |
+| `d` | D, D, D | 0.702 ± 0.011 | 0.555 ± 0.011 | 0.727 ± 0.014 | 0.739 ± 0.024 | 0.733 ± 0.010 |
+| `ttd` | T, P, D | 0.985 ± 0.001 | 0.743 ± 0.019 | 0.970 ± 0.004 | 0.966 ± 0.005 | 0.968 ± 0.003 |
+| `tt` | T, P, T | 0.986 ± 0.001 | 0.753 ± 0.018 | 0.977 ± 0.004 | 0.975 ± 0.003 | 0.976 ± 0.002 |
+
+- Template slika poboljšava pronalaženje i klasifikaciju defekata (mAP@0.5 za oko 2.3 do 2.5 postotna boda, recall za 3.7 do 4.6 postotnih bodova), i to na svakom seedu.
+- Eksplicitni kanal razlike nije potreban: `tt` je jednak `ttd` u granicama odstupanja.
+- Razlika slika sama (`d`) je znatno lošija od baselinea.
+- Za mAP@0.5:0.95 nema jasne razlike između baselinea, `ttd` i `tt` (razlike su u granicama odstupanja između seedova): nema jasnog poboljšanja preciznosti lokalizacije boxova.
+- Robustnost (test slika se kvari, template ostaje netaknut): prednost template slike nestaje pri pomaku od oko 3 do 4 px i pri neusklađenom kontrastu ili svjetlini, dok je otpornija od baselinea na šum i zamućenje. Izuzimanje slike `44000020` mijenja mAP@0.5 za najviše 0.0023.
+- Ograničenja: skup je većinom umjetan, svega 3 seeda, a validacija ima samo dvije grupe ploča. Detalji, konfiguracija i tumačenje: [`docs/experiments.md`](docs/experiments.md).
+
+Svi rezultati su u `results/results.csv` (po seedovima i skupovima), a grafikoni po eksperimentima u `results/figures/<eksperiment>/` (za eksperiment 3: `results/figures/exp3/`). Sve ostalo (težine modela, predikcije po slici, analize grešaka sa slikama, krive treniranja) je na Google Driveu: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing**. Detaljan vodič kako pokrenuti sve je u [`docs/POKRETANJE.md`](docs/POKRETANJE.md).
+
+### Ponavljanje eksperimenta 3
+
+Colab notebookovi (T4 GPU): `notebooks/02_yolo_baseline_colab.ipynb` (baseline), `notebooks/03_yolo_template_colab.ipynb` (`ttd`, `tt`, `d`) i `notebooks/04_robustness_colab.ipynb` (robustnost i analiza osjetljivosti). Testovi (bez GPU-a):
+
+```bash
+python -m pip install pytest numpy pillow
+python -m pytest src/experiment_3_yolo_template/tests
+```
+
+Eksperiment s drugom rezolucijom ili modelom pokreće se s `--tag` (npr. `--imgsz 960 --tag 960`), a skripta odbija prepisati postojeće težine bez `--overwrite`.
+
 ## Evaluacija modela
 
 Svaki model zapisuje predikcije u `results/<eksperiment>/predictions_val.json` u formatu iz [`docs/FORMAT.md`](docs/FORMAT.md)
@@ -66,6 +98,7 @@ python -m src.evaluation.evaluate --pred results/<eksperiment>/predictions_val.j
 ```
 
 Analiza grešaka, tabela poređenja, mjerenje vremena i robusnost opisani su u [`docs/FORMAT.md`](docs/FORMAT.md).
+Opcija `--exclude` (npr. `--exclude 44000020`) izuzima navedene slike iz evaluacije, za analizu osjetljivosti.
 Svi modeli se mjere istim kodom, na istom validacijskom skupu; test skup se koristi samo za konačno poređenje.
 
 ## Struktura
@@ -88,6 +121,7 @@ demo/                             demo aplikacija/skripta
 
 - Plan i podjela posla: [`docs/PLAN.md`](docs/PLAN.md)
 - Dnevnik eksperimenata: [`docs/experiments.md`](docs/experiments.md)
+- Kako pokrenuti sve (okruženje, podaci, treniranje, evaluacija, grafikoni): [`docs/POKRETANJE.md`](docs/POKRETANJE.md)
 - Zajednički dokument tima: https://docs.google.com/document/d/1ndZP65o3jClo5vU07Cjei9QkXWC-h4XX1Xx2fHTHnPo/edit?tab=t.0
 
 ## Podjela rada

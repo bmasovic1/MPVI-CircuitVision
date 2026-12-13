@@ -8,6 +8,7 @@ Vrijedi i kao provjera evaluacije: "clean" red mora dati mAP@0.5 kao red u resul
 Iz korijena projekta:
   python -m src.experiment_3_yolo_template.robustness_exp3 run --variants baseline tt ttd --seeds 0 1 2 --runs-dir <DRIVE>/runs --out results
   python -m src.experiment_3_yolo_template.robustness_exp3 summary --out results
+  python -m src.experiment_3_yolo_template.robustness_exp3 plot --summary-csv results/robustness_exp3_summary.csv
 """
 import argparse
 import csv
@@ -174,30 +175,71 @@ def summary(a):
     print("Zapisano:", out / "robustness_exp3_summary.md", out / "robustness_exp3_summary.csv", out / "robustness_exp3.png")
 
 
+_COLORS = {"yolo_baseline": "#4C78A8", "yolo_template_tt": "#54A24B", "yolo_template_ttd": "#F58518", "yolo_template_d": "#9D755D"}
+_TITLES = {"noise": "šum (sigma)", "blur": "zamućenje (radijus)", "contrast": "kontrast (faktor)",
+           "brightness": "svjetlina (faktor)", "shift": "horizontalni pomak (px)"}
+
+
+def load_summary(path):
+    """Učitaj robustness_exp3_summary.csv (prosjek i odstupanje po uslovu) u isti oblik kao aggregate()."""
+    agg = {}
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            key = (r["variant"], r["perturbation"], float(r["level"]))
+            agg[key] = {m: (float(r[f"{m}_mean"]), float(r[f"{m}_std"]), int(r["n_seeds"])) for m in METRICS
+                        if f"{m}_mean" in r}
+    return agg
+
+
 def _plot(agg, names, out_png):
+    """Po jedan panel za svaku vrstu poremećaja; nivoi su ravnomjerno raspoređeni, a sjenčani pojas je odstupanje."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    plt.rcParams.update({"font.size": 10, "axes.titlesize": 11})
     kinds = list(PERTURBATIONS)
-    fig, axes = plt.subplots(1, len(kinds), figsize=(3.6 * len(kinds), 3.8), sharey=True)
-    for ax, kind in zip(axes, kinds):
+    fig, axes = plt.subplots(2, 3, figsize=(11, 6.4), sharey=True)
+    for ax, kind in zip(axes.flat, kinds):
         levels = PERTURBATIONS[kind]["levels"]
+        idx = list(range(len(levels)))
         for n in names:
-            m = [agg.get((n, kind, float(lv)), {}).get("mAP50") for lv in levels]
-            xs = [lv for lv, v in zip(levels, m) if v]
-            line = ax.errorbar(xs, [v[0] for v in m if v], yerr=[v[1] for v in m if v], marker="o", capsize=3, label=n)
+            pts = [(i, agg.get((n, kind, float(lv)), {}).get("mAP50")) for i, lv in zip(idx, levels)]
+            pts = [(i, v) for i, v in pts if v]
+            if not pts:
+                continue
+            c = _COLORS.get(n, None)
+            xs = [i for i, _ in pts]
+            m = np.array([v[0] for _, v in pts])
+            sd = np.array([v[1] for _, v in pts])
+            ax.plot(xs, m, marker="o", color=c, label=n.replace("yolo_", "").replace("template_", ""), linewidth=1.8)
+            ax.fill_between(xs, m - sd, m + sd, color=c, alpha=0.15, linewidth=0)
             clean = agg.get((n, "clean", 0.0), {}).get("mAP50")
             if clean:
-                ax.axhline(clean[0], color=line[0].get_color(), linestyle=":", linewidth=0.8)
-        ax.set_title(kind + (" (px)" if kind == "shift" else ""))
-        ax.set_xlabel("nivo")
+                ax.axhline(clean[0], color=c, linestyle=":", linewidth=0.9, alpha=0.8)
+        ax.set_xticks(idx, [f"{lv:g}" for lv in levels])
+        ax.set_xlim(-0.3, len(levels) - 0.7)
+        ax.set_title(_TITLES.get(kind, kind))
+        ax.spines[["top", "right"]].set_visible(False)
         ax.grid(alpha=0.3)
-    axes[0].set_ylabel("mAP@0.5")
-    axes[-1].legend(fontsize=8)
+    axes.flat[len(kinds)].axis("off")
+    h, l = axes.flat[0].get_legend_handles_labels()
+    axes.flat[len(kinds)].legend(h, l, loc="center", fontsize=11, frameon=False,
+                                 title="točkasta linija: neizmijenjene slike\nsjenka: odstupanje preko seedova")
+    for a in (axes[0, 0], axes[1, 0]):
+        a.set_ylabel("mAP@0.5 (test)")
+    fig.suptitle("Robustnost na poremećaje testne slike (template ostaje netaknut)", fontsize=12)
     fig.tight_layout()
-    fig.savefig(out_png, dpi=150)
+    fig.savefig(out_png, dpi=200)
     plt.close(fig)
+
+
+def plot_from_summary(a):
+    agg = load_summary(a.summary_csv)
+    names = [VARIANTS[v][0] for v in a.variants]
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    _plot(agg, names, a.out)
+    print("Zapisano:", a.out)
 
 
 def main():
@@ -216,8 +258,12 @@ def main():
     s = sub.add_parser("summary", help="prosjek ± odstupanje preko seedova: tabela, CSV i graf")
     s.add_argument("--variants", nargs="+", default=["baseline", "tt", "ttd"], choices=list(VARIANTS))
     s.add_argument("--out", default="results")
+    pl = sub.add_parser("plot", help="nacrtaj graf iz robustness_exp3_summary.csv (bez GPU-a i bez pojedinačnih CSV-ova)")
+    pl.add_argument("--summary-csv", default="results/robustness_exp3_summary.csv")
+    pl.add_argument("--variants", nargs="+", default=["baseline", "tt", "ttd"], choices=list(VARIANTS))
+    pl.add_argument("--out", default="results/figures/exp3/robustness_exp3.png")
     a = ap.parse_args()
-    run(a) if a.cmd == "run" else summary(a)
+    {"run": run, "summary": summary, "plot": plot_from_summary}[a.cmd](a)
 
 
 if __name__ == "__main__":

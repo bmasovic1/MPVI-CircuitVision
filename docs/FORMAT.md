@@ -31,7 +31,7 @@ Svi eksperimenti (1-4) moraju pisati predikcije u istom formatu da bi `src/evalu
 - Matrica konfuzije i metrike po klasi.
 
 ## Vrijeme inferencije
-Mjeriti na istom hardveru za sve modele: batch 1, sama inferencija (bez učitavanja slike), prosjek preko 100 slika nakon zagrijavanja. Upisati hardver (npr. "Colab T4") uz rezultat.
+Mjeriti na istom hardveru za sve modele: batch 1, sama inferencija (bez učitavanja slike), 10 zagrijavanja, zatim prosjek preko 100 slika. Upisati hardver (npr. "Colab T4") uz rezultat.
 
 ## Seedovi
 Duboki modeli se treniraju s bar 2-3 seeda; prijavljuje se prosjek i odstupanje.
@@ -46,10 +46,17 @@ Prije prvog korištenja: `python -m src.evaluation.check_fake` (provjera na laž
 | Šta | Komanda |
 |---|---|
 | Metrike jednog modela | `python -m src.evaluation.evaluate --pred results/<exp>/predictions_val.json --split val` |
+| Metrike bez određenih slika (analiza osjetljivosti) | `python -m src.evaluation.evaluate --pred ... --split test --exclude 44000020` |
 | Matrica konfuzije, zamjene klasa, recall po veličini, slike s greškama | `python -m src.evaluation.analysis --pred ... --split val --out results/<exp>/analysis` |
 | Upis reda u `results/results.csv` | `python -m src.evaluation.compare add --experiment exp3 --variant yolo_template --seed 0 --pred ... --split val --ms 12.4 --hardware "Colab T4"` |
 | Tabela poređenja i grafovi | `python -m src.evaluation.compare table --split val --out results` |
 | Robusnost | `run_robustness(predict, experiment, variant)` iz `src/evaluation/robustness.py` (vidi docstring), zatim `python -m src.evaluation.robustness --csv results/robustness_*.csv` |
+| Robusnost eksperimenta 3 (baseline, tt, ttd; 3 seeda) | `python -m src.experiment_3_yolo_template.robustness_exp3 run --runs-dir <runs> --out <folder>`, zatim `... summary --out <folder>` (notebook `04_robustness_colab.ipynb`) |
+| Test skup s cijelom slikom 44000020 i bez nje | `python -m src.experiment_3_yolo_template.sensitivity --results-dir results --out results` |
+
+U robusnosti eksperimenta 3 poremećaji se primjenjuju samo na test sliku, a template ostaje netaknut (kod pomaka se tačni boxovi pomjeraju zajedno s test slikom).
+
+Izlazni fajlovi eksperimenta 3 (u folderu zadanom s `--out`): robusnost daje `robustness_exp3_<varijanta>_seed<N>.csv` (po jedan za svaki model i seed), a `summary` iz njih pravi `robustness_exp3_summary.md`, `robustness_exp3_summary.csv` (prosjek ± odstupanje preko seedova) i graf `robustness_exp3.png`. Analiza osjetljivosti daje `sensitivity_44000020.csv` (po seedu) i `sensitivity_44000020.md` (prosjek, cijeli skup naspram skupa bez slike). U notebooku `04_robustness_colab.ipynb` ti fajlovi idu na Drive u `results/robustness_exp3` i `results/sensitivity_44000020`.
 
 Napomene:
 - Precision, recall i F1 u `results.csv` su pri pragu pouzdanosti s najboljim F1 (IoU 0.5).
