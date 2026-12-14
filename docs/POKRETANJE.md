@@ -93,7 +93,34 @@ Robustnost je ispitana za `baseline`, `tt` i `ttd`; varijanta `d` nije obuhvaće
 
 ## 5. Eksperimenti 1, 2 i 4
 
-**[dopuniti: eksperiment 1, OpenCV oduzimanje + Random Forest/SVM, nosilac Nedim Džindo]**
+### Eksperiment 1: OpenCV + ResNet-18 (Nedim Džindo)
+
+OpenCV nalazi kandidate (binarizacija, poravnanje s templateom, razlika, morfologija), a ResNet-18 ih razvrstava u pozadinu i 6 klasa. Sve se vrti iz jednog notebooka, `notebooks/01_resnet18_colab.ipynb` (Colab, T4 GPU), u 8 koraka koji se izvršavaju redom (*Runtime → Run all*).
+
+| Postavka u prvoj ćeliji | Značenje |
+|---|---|
+| `QUICK = True` | brza proba cijelog toka (2 epohe, 1 seed) u privremeni folder; `results/results.csv` i Drive se ne diraju |
+| `QUICK = False` | pravi rezultati: 3 seeda, obje varijante (`resnet18_template`, `resnet18_test`) |
+| `RUN_TEST = True` | dodaje test skup, robusnost na testu i analizu bez slike `44000020`; uključiti tek kad su hiperparametri konačni |
+| `OVERWRITE = True` | trenira ponovo iako težine već postoje na Driveu |
+| `DRIVE_LINK` | dijeljeni link na Drive folder, upisuje se u dokumentaciju |
+| `BRANCH` | grana s koje se klonira kod; poslije spajanja u `main` postaviti `"main"` |
+
+Sačuvane težine se ponovo učitavaju, pa se `RUN_TEST = True` poslije validacije ne trenira iznova.
+
+**U repozitoriju:** redovi `exp1` u `results/results.csv` (upisuje ih `compare add`), `results/exp1_*.csv`, `results/robustness_exp1_summary.csv`, `results/figures/exp1/`.
+
+**Na Driveu:** [dopuniti link na Drive za eksperiment 1]
+
+```
+circuitvision/runs/exp1_<varijanta>/seed<N>/weights/best.pt   težine i training.json (konfiguracija, vrijeme treniranja, krive)
+circuitvision/results/exp1_<varijanta>/seed<N>/               predictions_*.json, analysis_*/ (matrica konfuzije, errors/)
+circuitvision/results/robustness_exp1/                        CSV po modelu i seedu, tabela sažetka
+```
+
+Testovi bez GPU-a: `python -m pytest src/experiment_1_resnet/tests`.
+
+Vrijeme po slici eksperimenta 1 uključuje cijeli OpenCV dio (na CPU-u) i klasifikaciju isječaka, pa nije direktno uporedivo s brojkom koja mjeri samo mrežu.
 
 **[dopuniti: eksperiment 2, Faster R-CNN, nosilac Yahia Aissa Elhattab]**
 
