@@ -2,7 +2,7 @@
 
 Detekcija i klasifikacija defekata na štampanim pločama (PCB) – projekat iz predmeta MPVI 2026/27.
 
-**Tim:** Mašović Berin, Prašović Asmir, Džindo Nedim, Yahia Elhattab Aissa
+**Tim:** Mašović Berin, Prašović Asmir, Džindo Nedim, Hatab Yahia-Aissa
 
 ## Cilj projekta
 
@@ -17,11 +17,12 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] Zajednička evaluacija (`src/evaluation/`): metrike, analiza grešaka, poređenje i robusnost
 - [x] EDA (distribucija klasa, veličine boxova i pregled anotacija)
 - [ ] Eksperiment 1: OpenCV + ResNet-18
-- [ ] Eksperiment 2: Faster R-CNN
+- [x] Eksperiment 2: Faster R-CNN, samo test slika i test + template (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
+- [x] Eksperiment 2: robustnost (isti poremećaji kao za eksperiment 3, test skup, 3 seeda)
 - [x] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
 - [x] Eksperiment 3: robustnost (šum, zamućenje, kontrast, svjetlina, pomak test slike) i analiza osjetljivosti (rezultati u [`docs/experiments.md`](docs/experiments.md))
 - [ ] Eksperiment 4: RT-DETR
-- [ ] Robusnost ostalih eksperimenata (za eksperiment 3 je završena, vidi gore), demo, poster i izvještaj
+- [ ] Robusnost ostalih eksperimenata (za eksperimente 2 i 3 je završena, vidi gore), demo, poster i izvještaj
 
 Plan rada, istraživačka pitanja i nosioci: [`docs/PLAN.md`](docs/PLAN.md) · Format predikcija i alati za evaluaciju: [`docs/FORMAT.md`](docs/FORMAT.md) · Dnevnik eksperimenata: [`docs/experiments.md`](docs/experiments.md)
 
@@ -56,6 +57,31 @@ python -m src.evaluation.check_fake                    # provjera evaluacije, mo
 
 Modeli se treniraju na Google Colabu (GPU), gdje su dostupni i ostali paketi (`ultralytics`, `torch`, `torchvision`).
 Puni popis paketa je u `requirements.txt`; lokalna instalacija svih paketa nije potrebna za podatke i evaluaciju.
+
+## Rezultati eksperimenta 2 (Faster R-CNN, test skup, 500 slika)
+
+Faster R-CNN ResNet-50 FPN v2 (torchvision, COCO težine), 24 epohe, ista podjela i seedovi (0, 1, 2); mijenja se samo ulaz. Vrijednosti su prosjek ± odstupanje preko 3 seeda, P, R i F1 pri pragu s najboljim F1 (IoU 0.5). T = test slika, P = template, D = |T − P|.
+
+| Varijanta | Ulaz (kanali) | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1 | ms/slika (T4) |
+|---|---|---|---|---|---|---|---|
+| `faster_rcnn` | T, T, T | 0.972 ± 0.002 | 0.774 ± 0.002 | 0.948 ± 0.003 | 0.953 ± 0.007 | 0.951 ± 0.002 | 118.6 ± 2.4 |
+| `faster_rcnn_template` | T, P, D | 0.993 ± 0.001 | 0.786 ± 0.004 | 0.985 ± 0.002 | 0.982 ± 0.003 | 0.983 ± 0.001 | 122.8 ± 2.2 |
+
+- Template slika poboljšava sve metrike, na svakom seedu (mAP@0.5 za 2.1 postotna boda, F1 za 3.3); najviše smanjuje lažne uzbune na namjernim dijelovima ploče (npr. pin-hole).
+- U odnosu na YOLOv8n (eksperiment 3, isti test skup i evaluacija) Faster R-CNN je tačniji (template varijanta: mAP@0.5 0.993 naprema 0.986, mAP@0.5:0.95 0.786 naprema 0.753), ali oko 12 puta sporiji.
+- Robustnost: template model je otporniji na šum i zamućenje, ali gubi prednost pri pomaku test slike od 4 px, a pri 8 px pada na mAP@0.5 0.80; model bez templatea se na pomak ne mijenja. Kod neusklađenog kontrasta i svjetline pada manje od YOLO modela s templateom (kontrast 0.5: 0.941 naprema 0.61).
+- Ograničenja: skup je većinom umjetan, svega 3 seeda, hiperparametri nisu podešavani. Detalji, konfiguracija i tumačenje: [`docs/experiments.md`](docs/experiments.md).
+
+Rezultati su u `results/results.csv`, robustnost u `results/robustness_exp2_summary.csv` i `results/exp2/robustness/`, a graf u `results/figures/exp2/robustness_exp2.png`.
+
+### Ponavljanje eksperimenta 2
+
+Colab notebook (T4 GPU): `notebooks/05_faster_rcnn_colab.ipynb` (trening obje varijante i sva tri seeda, predikcije, evaluacija, vrijeme i robustnost). Testovi (bez GPU-a i bez dataseta):
+
+```bash
+python -m pip install pytest numpy pillow torch torchvision
+python -m pytest src/experiment_2_faster_rcnn/tests
+```
 
 ## Rezultati eksperimenta 3 (YOLOv8n, test skup, 500 slika)
 

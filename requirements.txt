@@ -6,6 +6,8 @@ opencv-python
 pyyaml
 tqdm
 scikit-learn
+torch
+torchvision
 ultralytics
 jupyter
 pytest
