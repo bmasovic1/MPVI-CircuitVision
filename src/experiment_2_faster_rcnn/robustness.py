@@ -6,7 +6,7 @@ koliko model gubi kad test i template slika nisu poravnate.
 
 Primjer (iz korijena repoa):
     python -m src.experiment_2_faster_rcnn.robustness --weights runs/exp2/model_final.pth \
-        --out results/robustness_exp2_faster_rcnn.csv
+        --out results/exp2/robustness/robustness_exp2_faster_rcnn_seed0.csv
 """
 import argparse
 
@@ -37,7 +37,7 @@ def main():
     p = argparse.ArgumentParser(description="Robusnost Faster R-CNN-a")
     p.add_argument("--weights", required=True, help="putanja do model_final.pth")
     p.add_argument("--split", default="val", choices=["val", "test"])
-    p.add_argument("--out", required=True, help="CSV s rezultatima, npr. results/robustness_exp2_faster_rcnn.csv")
+    p.add_argument("--out", required=True, help="CSV s rezultatima, npr. results/exp2/robustness/robustness_exp2_faster_rcnn_seed0.csv")
     p.add_argument("--limit", type=int, default=0, help="samo prvih N slika (0 = sve); za brzu provjeru")
     args = p.parse_args()
 
