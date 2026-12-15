@@ -29,3 +29,9 @@ exp2,faster_rcnn,2,val,0.9726,0.7556,0.9771,0.9558,0.9402,0.9479,120.64,Colab T4
 exp2,faster_rcnn_template,0,val,0.9917,0.7727,0.9943,0.9802,0.9768,0.9785,121.25,Colab T4,f42228b
 exp2,faster_rcnn_template,1,val,0.9872,0.7681,0.9904,0.976,0.9681,0.972,121.94,Colab T4,f42228b
 exp2,faster_rcnn_template,2,val,0.9878,0.7701,0.9924,0.9699,0.9733,0.9716,125.28,Colab T4,f42228b
+exp2,faster_rcnn,0,test,0.9704,0.7745,0.9724,0.9465,0.9529,0.9497,115.91,Colab T4,f42228b
+exp2,faster_rcnn,1,test,0.9722,0.7762,0.974,0.952,0.9465,0.9492,119.36,Colab T4,f42228b
+exp2,faster_rcnn,2,test,0.9735,0.7727,0.9745,0.9466,0.9599,0.9532,120.64,Colab T4,f42228b
+exp2,faster_rcnn_template,0,test,0.994,0.7892,0.9946,0.985,0.9815,0.9833,121.25,Colab T4,f42228b
+exp2,faster_rcnn_template,1,test,0.9924,0.7873,0.9936,0.9859,0.9793,0.9826,121.94,Colab T4,f42228b
+exp2,faster_rcnn_template,2,test,0.9922,0.7821,0.9931,0.9828,0.9847,0.9838,125.28,Colab T4,f42228b
