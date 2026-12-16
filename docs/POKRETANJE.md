@@ -150,6 +150,21 @@ Vrijeme po slici eksperimenta 1 uključuje cijeli OpenCV dio (na CPU-u) i klasif
 
 Testovi bez GPU-a: `python -m pytest src/experiment_1_resnet/tests`. Rezultati i tumačenje: [`experiments.md`](experiments.md) (odjeljci "Eksperiment 1").
 
+Isto iz komandne linije (na računaru s GPU-om)
+
+```bash
+python -m src.experiment_1_resnet.run recall                     # recall OpenCV kandidata na validaciji (bez GPU-a, oko 10 s)
+python -m src.experiment_1_resnet.run train --seeds 0 1 2        # 6 modela (2 ulaza x 3 seeda); postojeće težine učitava, ne trenira ponovo
+python -m src.experiment_1_resnet.run evaluate --split val       # predikcije, redovi u results.csv, tabela, grafikoni, analiza grešaka
+python -m src.experiment_1_resnet.run evaluate --split test      # isto na testu; tek kad su hiperparametri konačni
+python -m src.experiment_1_resnet.run robustness --split test    # robusnost 4 varijante (uz noalign i nobinarize), sažetak i graf
+python -m src.experiment_1_resnet.run sensitivity                # test bez slike 44000020 (traži predikcije na testu)
+python -m src.experiment_1_resnet.run all --test                 # sve gore redom
+python -m src.experiment_1_resnet.run all --quick                # brza proba (2 epohe, 1 seed, malo slika) u runs/quick_run/
+```
+
+Zajedničke opcije: `--seeds 0 1 2`, `--epochs 20`, `--overwrite` (trenira i računa ponovo iako rezultati postoje), `--results results` (CSV-ovi i grafikoni koji idu u repozitorij) i `--drive runs/exp1` (težine, predikcije po slici i slike grešaka; `runs/` je u `.gitignore`, a na Drive se kopira ručno). Komanda `evaluate` trenira modele kojih nema; ako težine postoje, samo ih učitava, ali se prekida s greškom ako su trenirane s drugom konfiguracijom (tada `--overwrite`). Za pravi tok prvo `evaluate --split val`, a `--split test` tek na kraju; robustnost se računa na skupu koji se navede (`--split`). Komandna linija ne mijenja `README.md` ni `experiments.md`: brojke se upisuju iz `results/results.csv` i CSV-ova s prefiksom `exp1_`.
+
 ### Eksperiment 2: Faster R-CNN (Hatab Yahia-Aissa)
 
 Sve se vrti u notebooku `notebooks/05_faster_rcnn_colab.ipynb` (T4 GPU). Ćelije 1 do 3 su zajedničke (Drive, repozitorij na grani `main`, GPU i podaci), a u ćeliji 4 se biraju `INPUT` (`'test'` ili `'template'`) i `SEED` (0, 1, 2). Trening jednog modela traje oko 40 minuta (24 epohe, oko 100 s po epohi).
