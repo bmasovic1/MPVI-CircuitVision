@@ -24,7 +24,7 @@ ispravne ploče poboljšava detekciju u odnosu na pristup koji koristi samo slik
 `copper` (višak bakra), `pin-hole` (rupica).
 
 **Mjera uspjeha:** precision, recall, F1 i mAP (pri IoU 0.5, 0.5:0.95 i 0.33), po klasama i ukupno, uz matricu konfuzije i
-vrijeme inferencije. Sve se računa jedinstvenim kodom opisanim u [`FORMAT.md`](FORMAT.md).
+vrijeme inferencije. Sve se računa jedinstvenim kodom opisanim u [`EVALUACIJA.md`](EVALUACIJA.md).
 
 ## 3. Dataset
 
@@ -80,9 +80,6 @@ bio lagan, cilja defekte manje od 1% površine slike i javlja mAP do 99%.
 i navodi da se RT-DETR na PCB defektima suočava s nedovoljnim izdvajanjem karakteristika i velikom računskom složenošću pri
 spajanju razmjera, te da javnih skupova za neopremljene ploče nema dovoljno.
 
-**Klasifikacija izdvojenih regija.** ResNet (He i sur. [11]) rezidualnim vezama omogućava treniranje dubljih mreža; u eksperimentu 1
-koristimo ResNet-18 s ImageNet težinama za klasifikaciju regija koje izdvoji klasična obrada slike.
-
 **Upotreba referentne slike.** U navedenim radovima koje smo pregledali detektori se uglavnom oslanjaju na sliku s defektima, a ne na
 direktnu razliku prema ispravnoj ploči. To nismo sistematski provjerili kroz cijelu literaturu, pa tvrdnju o praznini treba uzeti oprezno.
 
@@ -114,8 +111,7 @@ Većina pregledanih radova poboljšava arhitekturu (laganiji ili precizniji YOLO
 8. S. Ren, K. He, R. Girshick, J. Sun, *Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks*, NeurIPS 2015.
 9. Y. Zhao et al., *DETRs Beat YOLOs on Real-time Object Detection*, CVPR 2024 (arXiv:2304.08069).
 10. G. Jocher et al., *Ultralytics YOLOv8*, https://github.com/ultralytics/ultralytics
-11. K. He, X. Zhang, S. Ren, J. Sun, *Deep Residual Learning for Image Recognition*, CVPR 2016, arXiv:1512.03385.
 
-**Status provjere referenci:** reference 1, 2, 4, 5, 6 i 11 provjerene su (naslov, autori, godina, izvor). Referenca 3: naslov i izdavač provjereni,
+**Status provjere referenci:** reference 1, 2, 4, 5 i 6 provjerene su (naslov, autori, godina, izvor). Referenca 3: naslov i izdavač provjereni,
 autore i DOI još jednom uporediti s originalnim PDF-om. Reference 7-10 navedene su po sjećanju i **nisu provjerene**; prije predaje
 provjeriti autore, godinu i izvor (posebno 9). Brojke iz radova (npr. 98.9% za TDD-Net, 99% za GESC-YOLO) citirati tek nakon provjere u originalnom radu.
