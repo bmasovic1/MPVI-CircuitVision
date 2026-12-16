@@ -16,13 +16,14 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] Skelet repoa, učitavanje DeepPCB-a, podjela po grupama, konverzija u YOLO format
 - [x] Zajednička evaluacija (`src/evaluation/`): metrike, analiza grešaka, poređenje i robusnost
 - [x] EDA (distribucija klasa, veličine boxova i pregled anotacija)
-- [ ] Eksperiment 1: OpenCV + ResNet-18
+- [x] Eksperiment 1: OpenCV + ResNet-18, samo testni isječak i test + template (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
+- [x] Eksperiment 1: robustnost (isti poremećaji kao za eksperimente 2 i 3, test skup, 3 seeda), doprinos poravnanja i binarizacije i analiza osjetljivosti
 - [x] Eksperiment 2: Faster R-CNN, samo test slika i test + template (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
 - [x] Eksperiment 2: robustnost (isti poremećaji kao za eksperiment 3, test skup, 3 seeda)
 - [x] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
 - [x] Eksperiment 3: robustnost (šum, zamućenje, kontrast, svjetlina, pomak test slike) i analiza osjetljivosti (rezultati u [`docs/experiments.md`](docs/experiments.md))
 - [ ] Eksperiment 4: RT-DETR
-- [ ] Robusnost ostalih eksperimenata (za eksperimente 2 i 3 je završena, vidi gore), demo, poster i izvještaj
+- [ ] Robusnost ostalih eksperimenata (za eksperimente 1, 2 i 3 je završena, vidi gore), demo, poster i izvještaj
 
 Plan rada, istraživačka pitanja i nosioci: [`docs/PLAN.md`](docs/PLAN.md) · Format predikcija i alati za evaluaciju: [`docs/FORMAT.md`](docs/FORMAT.md) · Dnevnik eksperimenata: [`docs/experiments.md`](docs/experiments.md)
 
@@ -38,7 +39,7 @@ Potpun opis problema i pregled literature: [`docs/PROBLEM.md`](docs/PROBLEM.md).
 
 ## Četiri eksperimenta
 
-1. **OpenCV + ResNet-18** – prepoznavanje i klasifikacija defekata na štampanim pločama, korištenjem OpenCV biblioteke za obradu slika i ResNet-18 neuronske mreže za detekciju i klasifikaciju grešaka..
+1. **OpenCV + ResNet-18** – OpenCV (binarizacija, poravnanje template slike, razlika slika, morfologija) pronalazi kandidate za defekte, a ResNet-18 razvrstava svaki kandidat u pozadinu ili jednu od šest klasa.
 2. **Faster R-CNN** – dvostepeni detektor objekata implementiran pomoću torchvision.
 3. **YOLO + template** – kontrolisano poređenje običnog YOLO baseline modela s varijantom koja koristi testnu sliku, template sliku i njihovu razliku. Ablacijom se ispituje doprinos pojedinačnih ulaza.
 4. **RT-DETR** – transformer-based detektor objekata.
@@ -57,6 +58,33 @@ python -m src.evaluation.check_fake                    # provjera evaluacije, mo
 
 Modeli se treniraju na Google Colabu (GPU), gdje su dostupni i ostali paketi (`ultralytics`, `torch`, `torchvision`).
 Puni popis paketa je u `requirements.txt`; lokalna instalacija svih paketa nije potrebna za podatke i evaluaciju.
+
+## Rezultati eksperimenta 1 (OpenCV + ResNet-18, test skup, 500 slika)
+
+OpenCV nalazi kandidate pomoću test i template slike, a ResNet-18 (ImageNet težine, 20 epoha) klasificira isječke od 128×128 piksela. Iste su podjela i seedovi (0, 1, 2) kao u ostalim eksperimentima; mijenja se samo ono što vidi mreža. Vrijednosti su prosjek ± odstupanje preko 3 seeda. T = test slika, P = template, D = |T − P|.
+
+| Varijanta | Ulaz mreže (kanali) | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1 | ms/slika (T4) |
+|---|---|---|---|---|---|---|---|
+| `resnet18_test` | T, T, T | 0.960 ± 0.004 | 0.618 ± 0.003 | 0.974 ± 0.002 | 0.952 ± 0.007 | 0.963 ± 0.004 | 23.8 ± 1.5 |
+| `resnet18_template` | T, P, D | 0.964 ± 0.003 | 0.618 ± 0.002 | 0.975 ± 0.002 | 0.959 ± 0.004 | 0.967 ± 0.001 | 26.7 ± 3.2 |
+
+- OpenCV korak pronalazi 97.8% defekata na validaciji (IoU 0.5); poravnanje podiže tu granicu s 93.4% na 95.7%, a spajanje razlomljenih kutija na 97.8%. To je gornja granica za cijeli sistem.
+- Template slika u klasifikatoru daje malu prednost (mAP@0.5 za 0.4 postotna boda, recall za 0.7), u granicama odstupanja između seedova. U obje varijante OpenCV koristi template za pronalaženje kandidata.
+- U odnosu na ostale eksperimente (isti test skup i evaluacija) ovaj pristup je slabiji: Faster R-CNN s templateom ima mAP@0.5 0.993, a YOLOv8n 0.986. Najveća razlika je u mAP@0.5:0.95 (0.618 naprema 0.786 i 0.753), jer su kutije iz OpenCV-a, a mreža ih ne ispravlja. Vrijeme po slici uključuje cijeli OpenCV dio (na CPU-u), pa nije direktno uporedivo s ostalim eksperimentima.
+- Najčešća greška su lažne uzbune na pozadini (oko 166 na test skupu u matrici konfuzije varijante `resnet18_template`), a ne zamjene klasa.
+- Robustnost (test slika se kvari, template ostaje netaknut): model s templateom je gotovo nepromijenjen pri šumu, kontrastu, svjetlini i pomaku do 8 px (mAP@0.5 0.96); najveći pad je pri zamućenju radijusa 2 (0.939). Bez poravnanja pomak od 8 px spušta mAP@0.5 na 0.49, a bez binarizacije kontrast 0.5 na 0.73 i zamućenje 2 na 0.80. Izuzimanje slike `44000020` mijenja mAP@0.5 za najviše 0.0006.
+- Ograničenja: potreban je ispravan template iste ploče; skup je većinom umjetan, svega 3 seeda, a validacija ima samo dvije grupe ploča; 20 epoha nije dalo bolji rezultat od 12 na validaciji. Detalji i tumačenje: [`docs/experiments.md`](docs/experiments.md).
+
+Rezultati su u `results/results.csv`, ostali CSV-ovi s prefiksom `exp1_` i `results/robustness_exp1_summary.csv`, a grafikoni u `results/figures/exp1/`. Težine modela, predikcije po slici i slike grešaka su na Google Driveu: **https://drive.google.com/drive/folders/1vP5VdSzTI3uP4tYB6Bbm89S4nDtSIRdf?usp=sharing**.
+
+### Ponavljanje eksperimenta 1
+
+Colab notebook (T4 GPU): `notebooks/01_resnet18_colab.ipynb` (8 koraka: okruženje i podaci, kod, testovi, OpenCV analiza, treniranje, evaluacija na validaciji, test skup i robustnost, dokumentacija). Prva ćelija ima postavke `QUICK`, `RUN_TEST` i `OVERWRITE`, opisane u [`docs/POKRETANJE.md`](docs/POKRETANJE.md). Testovi (bez GPU-a i bez dataseta):
+
+```bash
+python -m pip install pytest numpy pillow pandas matplotlib opencv-python-headless torch torchvision
+python -m pytest src/experiment_1_resnet/tests
+```
 
 ## Rezultati eksperimenta 2 (Faster R-CNN, test skup, 500 slika)
 
@@ -131,7 +159,7 @@ Svi modeli se mjere istim kodom, na istom validacijskom skupu; test skup se kori
 
 ```text
 src/data/                         učitavanje, validacija i konverzija podataka
-src/experiment_1_resnet/       OpenCV + ResNet-18
+src/experiment_1_resnet/          OpenCV + ResNet-18
 src/experiment_2_faster_rcnn/     Faster R-CNN (torchvision)
 src/experiment_3_yolo_template/   YOLO baseline, YOLO + template, ablacija
 src/experiment_4_rtdetr/          RT-DETR
@@ -166,5 +194,6 @@ Konačna imena nosilaca upisati nakon dogovora unutar tima. Svaki nosilac eksper
 1. S. Tang et al., *Online PCB Defect Detector On A New PCB Defect Dataset*, arXiv:1902.06197, 2019.
 2. W. Huang, P. Wei, *A PCB Dataset for Defects Detection and Classification*, arXiv:1901.08204, 2019.
 3. R. Ding et al., *TDD-net: a tiny defect detection network for printed circuit boards*, CAAI Trans. Intell. Technol., 2019.
+4. K. He, X. Zhang, S. Ren, J. Sun, *Deep Residual Learning for Image Recognition*, CVPR 2016, arXiv:1512.03385.
 
 Dataset je namijenjen istraživačkoj upotrebi; prije redistribucije podataka provjeriti uslove licence na izvornoj stranici DeepPCB-a.

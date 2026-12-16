@@ -21,6 +21,11 @@ Svi eksperimenti se mjere istim metrikama i na istom validacijskom skupu (`docs/
 | 14 | 14.12.2026. | Hatab Yahia-Aissa | Exp2 Faster R-CNN, robusnost (val, seed 0) | Modeli run1 i template1 bez ponovnog treninga; zajednički `src/evaluation/robustness.py` mijenja samo testnu sliku (šum, zamućenje, kontrast, osvjetljenje, pomak) | Samo test: čisto 0.971, blur 2.0 0.842, kontrast 0.5 0.945, pomak 8 px 0.977; test + template: čisto 0.992, blur 2.0 0.952, kontrast 0.5 0.943, pomak 8 px 0.871 | Šum ne smeta nijednom modelu. Template model je otporniji na zamućenje (pad 0.040 umjesto 0.129). Kod promjene kontrasta i osvjetljenja pada malo više, jer se kanal razlike mijenja po cijeloj ploči. Glavna slabost template modela je pomak: do 2 px je dobar (0.988), na 4 px pada na 0.976, a na 8 px na 0.871. Zato test i template slika moraju biti dobro poravnate. Model bez templatea se na pomak ne mijenja. Samo jedan seed, pa razlike manje od ~0.005 ne treba tumačiti | `f42228b`; val CSV-ovi zamijenjeni test verzijom (red 16) |
 | 15 | 14.12.2026. | Hatab Yahia-Aissa | Exp2 Faster R-CNN, test skup (500 slika, seedovi 0-2) | Svih 6 modela (run1 i template1, seedovi 0-2) na test skupu, jednom, bez ikakvih izmjena nakon toga | Samo test: 0.972 ± 0.002 / 0.951 ± 0.002, mAP@0.5:0.95 0.774 ± 0.002; test + template: 0.993 ± 0.001 / 0.983 ± 0.001, mAP@0.5:0.95 0.786 ± 0.004 | Potvrđen zaključak s validacije: template je bolji kod svakog seeda i razlika je veća od odstupanja između seedova. Rezultati na testu su jednaki ili malo bolji nego na validaciji, pa model nije prilagođen validaciji. Brzina: 118.6 ± 2.4 ms naprema 122.8 ± 2.2 ms po slici (Colab T4); razlika je zbog mjerenja, jer je model isti. Konačni model za Exp2: test + template | `f42228b`, `results/results.csv` |
 | 16 | 15.12.2026. | Hatab Yahia-Aissa | Exp2 Faster R-CNN, robusnost (test, seedovi 0-2) | Ponovljen red 14 na test skupu (500 slika) sa svih 6 modela, da bude uporedivo s robusnošću Exp3 (isti alat, isti poremećaji, isti skup, 3 seeda) | mAP@0.5, samo test / test + template: čisto 0.972 ± 0.002 / 0.993 ± 0.001; šum 20 0.962 ± 0.000 / 0.993 ± 0.001; zamućenje 2 0.875 ± 0.011 / 0.969 ± 0.001; kontrast 0.5 0.959 ± 0.004 / 0.941 ± 0.007; svjetlina 0.7 0.965 ± 0.004 / 0.968 ± 0.006; pomak 4 px 0.972 ± 0.002 / 0.971 ± 0.001; pomak 8 px 0.971 ± 0.003 / 0.797 ± 0.016 | Potvrđeni nalazi s validacije: template model je otporniji na zamućenje (pad 0.024 umjesto 0.097) i ne smeta mu šum. Prednost template modela nestaje pri pomaku od 4 px, a na 8 px pada na 0.80; model bez templatea se na pomak ne mijenja. Jedino pri kontrastu 0.5 template model je lošiji od modela bez templatea, jer se kanal razlike mijenja po cijeloj ploči. U poređenju s Exp3 (YOLO `tt`, isti uslovi) Faster R-CNN s templateom pada manje: kontrast 0.5 0.941 naprema 0.61, šum 20 0.993 naprema 0.922, svjetlina 0.7 0.968 naprema 0.912, pomak 8 px 0.797 naprema 0.70. Model bez templatea je pri zamućenju 2 lošiji od YOLO baselinea (0.875 naprema 0.916) | `results/robustness_exp2_summary.csv`, `results/exp2/robustness/`, `results/figures/exp2/robustness_exp2.png` |
+| 17 | 15.12.2026. | Nedim Džindo | exp1 / OpenCV kandidati (val) | Tri postupka za pronalaženje kandidata: osnovni (Otsu binarizacija, razlika, morfologija, povezane komponente), s poravnanjem faznom korelacijom i s spajanjem susjednih boxova (padding 10 px) | Recall kandidata pri IoU 0.5: 0.934 → 0.957 → 0.978; pri IoU 0.33: 0.964 → 0.982 → 0.994; kandidata po slici 14.7 → 11.4 → 12.5 | Poravnanje diže recall i smanjuje broj lažnih kandidata, a spajanje najviše pomaže kod defekata koje morfologija razbije na više dijelova. Recall OpenCV koraka (97.8%) je gornja granica za cijeli eksperiment. Padding 10 px je optimum na validaciji (prosječni IoU 0.837; s 11 px recall 0.984, ali slabiji IoU) | `e7a2b8f`, `notebooks/01_resnet18_colab.ipynb` |
+| 18 | 15.-16.12.2026. | Nedim Džindo | exp1 / `resnet18_template` i `resnet18_test` (val, seedovi 0-2) | ResNet-18 (ImageNet težine), isječci 128 x 128 oko kandidata, 7 klasa (pozadina i 6 defekata); AdamW + OneCycle, lr 3e-4, batch 64, 1 epoha zamrznuta, label smoothing 0.05. Varijante: ulaz (T, P, D) i (T, T, T). Prvo 12 epoha, zatim 20 | 20 epoha: template val 0.952 ± 0.001 / 0.957 ± 0.002; test-ulaz 0.948 ± 0.001 / 0.955 ± 0.002. S 12 epoha: 0.954 ± 0.002 i 0.946 ± 0.005 (mAP@0.5) | 20 epoha ne daju poboljšanje: razlika prema 12 je u granicama odstupanja između seedova. F1 isječaka na validaciji je 0.972 do 0.980, jedan model se trenira oko 11 minuta (T4). Razlika između varijanti je mala (0.004), pa se na validaciji, s dvije grupe ploča, ne može tumačiti | `e7a2b8f`, `notebooks/01_resnet18_colab.ipynb`, Drive `exp1/` |
+| 19 | 16.12.2026. | Nedim Džindo | exp1 / test skup (500 slika, seedovi 0-2) | Svih 6 modela (2 varijante, 3 seeda) na test skupu, jednom, bez izmjena poslije toga | `resnet18_template` 0.964 ± 0.003 / 0.967 ± 0.001; `resnet18_test` 0.960 ± 0.004 / 0.963 ± 0.004; mAP@0.5:0.95 0.618 ± 0.002 / 0.618 ± 0.003; recall 0.959 / 0.952; 26.7 ± 3.2 / 23.8 ± 1.5 ms po slici | Razlika između varijanti je u granicama odstupanja između seedova: za razliku od eksperimenata 2 i 3 template slika kao ulaz mreže ovdje ne pomaže mjerljivo, jer OpenCV već koristi template za pronalaženje kandidata. Test je malo bolji od validacije (val ima samo dvije grupe ploča). Slabiji od Faster R-CNN (0.993 / 0.786) i YOLO `tt` (0.986 / 0.753), najviše u mAP@0.5:0.95, jer su OpenCV boxovi bez regresije. Vrijeme uključuje cijeli OpenCV dio | `results/results.csv`, `results/exp1_training.csv` |
+| 20 | 16.12.2026. | Nedim Džindo | exp1 / robustnost (test, seedovi 0-2) | Isti alat i poremećaji kao u Exp2 i Exp3 (samo test slika, template netaknut), uz dvije kontrole s jednim seedom: `resnet18_template_noalign` (bez poravnanja) i `resnet18_template_nobinarize` (bez Otsu binarizacije) | mAP@0.5, `resnet18_template`: čisto 0.964, šum 20 0.964, kontrast 0.5 0.964, svjetlina 0.7 0.964, pomak 8 px 0.960, zamućenje 2 0.939. `resnet18_test`: zamućenje 2 0.908, ostalo jednako čistom 0.960. Kontrole: `noalign` čisto 0.945, pomak 2 px 0.889, 4 px 0.677, 8 px 0.492; `nobinarize` kontrast 0.5 0.726, svjetlina 0.7 0.949, zamućenje 2 0.802 | Šum, kontrast, svjetlina i pomak ne smetaju jer ih riješi OpenCV: poravnanje faznom korelacijom otklanja pomak, a Otsu binarizacija neutralizira kontrast i svjetlinu. Bez tih koraka model pada kao YOLO i Faster R-CNN s templateom. Poravnanje donosi i +0.019 na čistim slikama. Jedina prava slabost je zamućenje 2 (0.939; bez templatea 0.908). Kontrole imaju samo jedan seed | `results/robustness_exp1_summary.csv`, `results/figures/exp1/robustness_exp1.png` |
+| 21 | 16.12.2026. | Nedim Džindo | exp1 / osjetljivost | Test skup s cijelom slikom `44000020` (nacrtane anotacije) i bez nje, sve 2 varijante i 3 seeda | mAP@0.5 se mijenja za -0.00002 do +0.0006 po seedu (prosjek po varijanti do +0.0004) | U granicama odstupanja između seedova; zaključci se ne mijenjaju | `results/exp1_sensitivity_44000020.csv` |
 
 
 ## Eksperiment 3: detalji
@@ -166,3 +171,69 @@ Potpuna tabela (svi uslovi i metrike) je u `results/robustness_exp2_summary.csv`
 4. U poređenju s Exp3 (isti uslovi) Faster R-CNN s templateom pada manje od YOLO `tt`: kontrast 0.5 0.941 naprema 0.61, šum 20 0.993 naprema 0.922, svjetlina 0.7 0.968 naprema 0.912, pomak 4 px 0.971 naprema 0.943, pomak 8 px 0.797 naprema 0.70. Model bez templatea je pri zamućenju lošiji od YOLO baselinea (0.875 naprema 0.916).
 
 **Ograničenja.** Tri seeda; jedan oblik neporavnanja (horizontalni pomak); poremećaji samo na test slici, pa kontrast i svjetlina ujedno ispituju neusklađenost test i template slike.
+
+<!-- exp1:start -->
+## Eksperiment 1: detalji
+
+**Postavke.** Dvije faze. (1) OpenCV traži kandidate: poravnanje test i template slike faznom korelacijom, Otsu binarizacija, apsolutna razlika, prag i morfologija, povezane komponente, spajanje susjednih boxova i padding 10 px. (2) ResNet-18 (torchvision, ImageNet težine) razvrstava svaki isječak 128 x 128 u pozadinu ili jednu od 6 klasa; pouzdanost kandidata je najveća vjerovatnoća (softmax) neke od 6 klasa defekata, a preklapajući boxovi se spajaju NMS-om. Trening: 20 epoha, AdamW (lr 3e-4, weight decay 1e-4) s OneCycle rasporedom, batch 64, prva epoha s zamrznutim tijelom mreže, label smoothing 0.05. Kandidati iz train skupa se označavaju prema IoU s anotacijama (iznad praga klasa defekta, ispod praga pozadina, između se kandidat ignoriše); augmentacija je flip i rotacija za 90°. Zadnja epoha se ne uzima: čuva se epoha s najboljim makro F1 isječaka na validaciji. OpenCV u obje varijante koristi template za pronalaženje kandidata, a varijante se razlikuju samo po tome šta vidi mreža.
+
+| Varijanta | Kanali | Šta ispituje |
+|---|---|---|
+| `resnet18_template` | T, P, D | test isječak, isječak template slike i njihova razlika |
+| `resnet18_test` | T, T, T | samo test isječak (kontrola) |
+
+T = test slika, P = template, D = |T − P|.
+
+**Rezultati OpenCV koraka (validacija, recall kandidata).**
+
+| Postupak | recall@0.5 | recall@0.33 | kandidata po slici |
+|---|---|---|---|
+| osnovni | 0.934 | 0.964 | 14.7 |
+| + poravnanje | 0.957 | 0.982 | 11.4 |
+| + spajanje boxova | 0.978 | 0.994 | 12.5 |
+
+**Rezultati, test skup (prosjek ± odstupanje preko 3 seeda; P, R i F1 pri pragu s najboljim F1, IoU 0.5).**
+
+| Varijanta | mAP@0.5 | mAP@0.5:0.95 | mAP@0.33 | Precision | Recall | F1 | ms/slika (T4) |
+|---|---|---|---|---|---|---|---|
+| `resnet18_template` | 0.964 ± 0.003 | 0.618 ± 0.002 | 0.979 ± 0.001 | 0.975 ± 0.002 | 0.959 ± 0.004 | 0.967 ± 0.001 | 26.7 ± 3.2 |
+| `resnet18_test` | 0.960 ± 0.004 | 0.618 ± 0.003 | 0.975 ± 0.001 | 0.974 ± 0.002 | 0.952 ± 0.007 | 0.963 ± 0.004 | 23.8 ± 1.5 |
+
+**Rezultati, validacija (248 slika, samo dvije grupe ploča, pa nepouzdana; epoha se bira po F1 isječaka na validaciji, ne po mAP-u).**
+
+| Varijanta | mAP@0.5 | mAP@0.5:0.95 | Recall | F1 |
+|---|---|---|---|---|
+| `resnet18_template` | 0.952 ± 0.001 | 0.627 ± 0.002 | 0.951 ± 0.004 | 0.957 ± 0.002 |
+| `resnet18_test` | 0.948 ± 0.001 | 0.628 ± 0.003 | 0.954 ± 0.003 | 0.955 ± 0.002 |
+
+**Tumačenje.**
+1. Razlika između varijanti je u granicama odstupanja između seedova (test 0.004, odstupanje oko 0.003 do 0.004). Za razliku od Exp2 i Exp3, template slika kao ulaz mreže ne pomaže mjerljivo, jer OpenCV već koristi template za pronalaženje kandidata, pa mreža samo potvrđuje klasu.
+2. Recall je ograničen OpenCV korakom: 97.8% defekata uopće postane kandidat (IoU 0.5), a poslije klasifikacije ostaje 95.9%. Poravnanje i spajanje boxova zajedno podižu recall kandidata za 4.4 postotna boda.
+3. mAP@0.5:0.95 (0.618) je znatno ispod Faster R-CNN (0.786) i YOLO `tt` (0.753), jer su OpenCV boxovi određeni pragom i morfologijom, bez regresije okvira. Pri IoU 0.5 razlika je manja: 0.964 naprema 0.993 i 0.986.
+4. Povećanje s 12 na 20 epoha nije donijelo poboljšanje (validacija 0.954 ± 0.002 prije, 0.952 ± 0.001 poslije), pa usko grlo nije u treningu mreže.
+5. Test je malo bolji od validacije, jer validacija ima samo dvije grupe ploča.
+
+**Ograničenja.** Potreban je template iste ploče; recall je ograničen OpenCV korakom; vrijeme po slici uključuje cijeli OpenCV dio, pa nije direktno uporedivo s eksperimentima koji mjere samo mrežu; tri seeda; kontrole u robustnosti imaju jedan seed.
+
+## Eksperiment 1: robustnost
+
+mAP@0.5 na test skupu, tri seeda; kvari se samo testna slika, template ostaje netaknut. Kontrole `noalign` i `nobinarize` imaju jedan seed.
+
+| Varijanta | clean | šum 20 | zamućenje 2 | kontrast 0.5 | svjetlina 0.7 | pomak 4 px | pomak 8 px |
+|---|---|---|---|---|---|---|---|
+| `resnet18_template` | 0.964 | 0.964 | 0.939 | 0.964 | 0.964 | 0.961 | 0.960 |
+| `resnet18_test` | 0.960 | 0.960 | 0.908 | 0.960 | 0.960 | 0.957 | 0.956 |
+| `resnet18_template_noalign` | 0.945 | 0.944 | 0.921 | 0.945 | 0.945 | 0.677 | 0.492 |
+| `resnet18_template_nobinarize` | 0.960 | 0.960 | 0.802 | 0.726 | 0.949 | 0.958 | 0.958 |
+
+1. Šum, kontrast, svjetlina i pomak ne smetaju osnovnom modelu: poravnanje faznom korelacijom otklanja pomak, a Otsu binarizacija neutralizira promjene kontrasta i svjetline.
+2. Bez poravnanja model pada čim se slike pomaknu (2 px 0.889, 4 px 0.677, 8 px 0.492), kao YOLO i Faster R-CNN s templateom; poravnanje donosi i +0.019 na čistim slikama.
+3. Bez binarizacije kontrast 0.5 spušta mAP@0.5 na 0.726, a zamućenje 2 na 0.802.
+4. Jedina prava slabost je zamućenje 2 (0.939 s templateom, 0.908 bez).
+
+Potpuna tabela je u `results/robustness_exp1_summary.csv`, slika u `results/figures/exp1/robustness_exp1.png`.
+
+## Eksperiment 1: analiza osjetljivosti (slika 44000020)
+
+Test skup sa i bez slike `44000020` (nacrtane anotacije): mAP@0.5 se mijenja za -0.00002 do +0.0006 po seedu (`results/exp1_sensitivity_44000020.csv`), u granicama odstupanja između seedova; zaključci se ne mijenjaju.
+<!-- exp1:end -->
