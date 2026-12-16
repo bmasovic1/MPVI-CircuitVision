@@ -1,6 +1,6 @@
 # Kako pokrenuti sve što smo radili
 
-Ovaj vodič vodi korak po korak od praznog računara do svih rezultata. Dio za zajedničku evaluaciju i eksperimente 2 i 3 je potpun; za ostale eksperimente svaki nosilac dopunjava svoj odjeljak (označeno **[dopuniti]**).
+Ovaj vodič vodi korak po korak od praznog računara do svih rezultata. Dio za zajedničku evaluaciju i eksperimente 1, 2 i 3 je potpun; za ostale eksperimente svaki nosilac dopunjava svoj odjeljak (označeno **[dopuniti]**).
 
 ## 1. Šta je gdje
 
@@ -11,9 +11,12 @@ Ovaj vodič vodi korak po korak od praznog računara do svih rezultata. Dio za z
 | `results/robustness_exp3_summary.csv`: rezultati robusnosti (prosjek ± odstupanje preko seedova) | repozitorij | oko 4 KB |
 | `results/robustness_exp2_summary.csv`: rezultati robusnosti eksperimenta 2 (prosjek ± odstupanje preko seedova) | repozitorij | oko 4 KB |
 | `results/exp2/`: predikcije eksperimenta 2 na validaciji (`predictions_val.json`) i robusnost po seedovima (`robustness/`) | repozitorij | oko 400 KB |
+| `results/exp1_*.csv`: eksperiment 1 (recall OpenCV koraka, tok treniranja, osjetljivost na sliku `44000020`) i `results/robustness_exp1_summary.csv`: robustnost eksperimenta 1 | repozitorij | oko 25 KB |
+| `results/figures/exp1/`: grafikoni eksperimenta 1 (poređenje, robustnost, matrice konfuzije, krive treniranja, primjeri OpenCV koraka) | repozitorij | oko 1.4 MB |
 | `results/figures/exp3/`: grafikoni eksperimenta 3 za izvještaj i poster (svaki eksperiment ima svoj podfolder u `results/figures/`) | repozitorij | oko 1 MB |
 | `results/figures/exp2/`: graf robusnosti eksperimenta 2 (`robustness_exp2.png`) | repozitorij | oko 80 KB |
 | Težine modela (`best.pt`), predikcije po slici, analize grešaka sa slikama, krive treniranja | Google Drive: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing** | oko 100 MB samo za eksperiment 3 |
+| Eksperiment 1: težine modela (`best.pt`), predikcije po slici, analize grešaka sa slikama | Google Drive (zaseban folder): **https://drive.google.com/drive/folders/1vP5VdSzTI3uP4tYB6Bbm89S4nDtSIRdf?usp=sharing** | oko 270 MB samo težine (6 modela), uz predikcije i slike grešaka |
 | Dataset DeepPCB | nije ni u repozitoriju ni na Driveu; svako ga preuzima skriptom `scripts/download_data.py` (licenca samo za istraživanje) | 134 MB |
 
 Struktura na Driveu (`circuitvision/`):
@@ -36,6 +39,16 @@ exp2/robustness_test/      robustness_exp2_<varijanta>_seed<N>.csv, robustness_e
 ```
 
 `<model>` je `run1`, `run1_seed1`, `run1_seed2` (varijanta `faster_rcnn`, samo test slika) ili `template1`, `template1_seed1`, `template1_seed2` (varijanta `faster_rcnn_template`).
+
+Eksperiment 1 (OpenCV + ResNet-18) ima svoj `circuitvision/` folder na Driveu (link u tabeli iznad):
+
+```
+runs/exp1_<varijanta>/seed<N>/weights/best.pt     težine i training.json (konfiguracija, trajanje, krive treniranja)
+results/exp1_<varijanta>/seed<N>/                  predictions_val.json, predictions_test.json, analysis_val/, analysis_test/ (matrica konfuzije, errors/)
+results/robustness_exp1/                           robustness_exp1_<varijanta>_<skup>_seed<N>.csv, sažetak
+```
+
+`<varijanta>` je `resnet18_template` ili `resnet18_test` (isti OpenCV korak, mreža vidi test + template + razliku, odnosno samo testni isječak).
 
 ## 2. Okruženje
 
@@ -107,7 +120,35 @@ Robustnost je ispitana za `baseline`, `tt` i `ttd`; varijanta `d` nije obuhvaće
 
 ## 5. Eksperimenti 1, 2 i 4
 
-**[dopuniti: eksperiment 1, OpenCV oduzimanje + Random Forest/SVM, nosilac Nedim Džindo]**
+### Eksperiment 1: OpenCV + ResNet-18 (Nedim Džindo)
+
+Sve se vrti u notebooku `notebooks/01_resnet18_colab.ipynb` (T4 GPU) u 8 koraka koji se izvršavaju redom (Runtime → Run all). Notebook sam klonira repozitorij (grana `BRANCH`, na vrhu prve ćelije), preuzima podatke i spašava težine na Drive. Treniranje jednog modela (20 epoha) traje oko 11 minuta, a svih 6 oko sat vremena.
+
+| Postavka u prvoj ćeliji | Značenje |
+|---|---|
+| `QUICK = True` | brza proba cijelog toka (2 epohe, 1 seed) u privremeni folder `quick_run/`; `results/results.csv` i Drive se ne diraju |
+| `QUICK = False` | pravi rezultati: 3 seeda, obje varijante (`resnet18_template`, `resnet18_test`) |
+| `RUN_TEST = True` | dodaje test skup, robusnost na testu i analizu bez slike `44000020`; uključiti tek kad su hiperparametri konačni |
+| `OVERWRITE = True` | trenira ponovo iako težine već postoje na Driveu |
+| `DRIVE_LINK` | dijeljeni link na Drive folder, upisuje se u dokumentaciju |
+| `BRANCH` | grana repozitorija s koje se uzima kod (`main`) |
+
+| Korak notebooka | Šta radi | Rezultat |
+|---|---|---|
+| 1. okruženje i podaci | Drive, repozitorij, DeepPCB | statistika skupa |
+| 2. kod | snima module u `src/experiment_1_resnet/` | |
+| 3. testovi | `pytest`, `check_fake`, probni prolaz na 16 slika | zaustavlja se ako nešto padne |
+| 4. OpenCV analiza | recall kandidata, isječci | `results/exp1_opencv_recall.csv`, slike |
+| 5. treniranje | 6 modela; sačuvani se samo učitavaju | `runs/exp1_<varijanta>/seed<N>/` na Driveu, `results/exp1_training.csv` |
+| 6. validacija | predikcije, `compare add`, `compare table`, analiza grešaka | redovi u `results.csv`, `results/figures/exp1/` |
+| 7. test i robustnost | isto na testu, 4 varijante robustnosti, osjetljivost | `results/robustness_exp1_summary.csv`, `results/exp1_sensitivity_44000020.csv` |
+| 8. dokumentacija | upisuje rezultate u README i dnevnik, pravi ZIP | `exp1_za_repo.zip` |
+
+Redovi u `results/results.csv` se upisuju zajedničkom komandom `compare add`; stari red istog modela se prije toga briše, pa ponovno pokretanje ne pravi duplikate. Kontrolne varijante robustnosti (`resnet18_template_noalign`, `resnet18_template_nobinarize`, jedan seed) isključuju poravnanje, odnosno binarizaciju, i ne ulaze u `results.csv`. Red `clean` svakog modela mora se poklopiti s test redom u `results.csv` (razlika najviše 0.005).
+
+Vrijeme po slici eksperimenta 1 uključuje cijeli OpenCV dio (na CPU-u) i klasifikaciju isječaka, pa nije direktno uporedivo s brojkama ostalih eksperimenata koje mjere samo mrežu.
+
+Testovi bez GPU-a: `python -m pytest src/experiment_1_resnet/tests`. Rezultati i tumačenje: [`experiments.md`](experiments.md) (odjeljci "Eksperiment 1").
 
 ### Eksperiment 2: Faster R-CNN (Hatab Yahia-Aissa)
 
@@ -157,4 +198,5 @@ Svaki eksperiment upisuje isti format predikcija i redove u isti `results/result
 python -m src.evaluation.check_fake                      # evaluacija na lažnim predikcijama s poznatim rezultatom
 python -m pytest src/experiment_3_yolo_template/tests    # 32 test bez GPU-a (kanali, zaštita od prepisivanja, robustnost, grafikoni)
 python -m pytest src/experiment_2_faster_rcnn/tests     # 11 testova bez GPU-a i bez dataseta (kanali, okretanje, model, learning rate, robusnost)
+python -m pytest src/experiment_1_resnet/tests          # 14 testova (OpenCV obrada, isječci, treniranje, spremanje težina, upis dokumentacije); trebaju torch, torchvision, opencv i pandas
 ```
