@@ -23,7 +23,7 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
 - [x] Eksperiment 3: robustnost (šum, zamućenje, kontrast, svjetlina, pomak test slike) i analiza osjetljivosti (rezultati u [`docs/experiments.md`](docs/experiments.md))
 - [ ] Eksperiment 4: RT-DETR
-- [ ] Robusnost ostalih eksperimenata (za eksperimente 1, 2 i 3 je završena, vidi gore), demo, poster i izvještaj
+- [ ] Demo, poster i izvještaj
 
 Plan rada, istraživačka pitanja i nosioci: [`docs/PLAN.md`](docs/PLAN.md) · Format predikcija i alati za evaluaciju: [`docs/FORMAT.md`](docs/FORMAT.md) · Dnevnik eksperimenata: [`docs/experiments.md`](docs/experiments.md)
 
@@ -194,6 +194,5 @@ Konačna imena nosilaca upisati nakon dogovora unutar tima. Svaki nosilac eksper
 1. S. Tang et al., *Online PCB Defect Detector On A New PCB Defect Dataset*, arXiv:1902.06197, 2019.
 2. W. Huang, P. Wei, *A PCB Dataset for Defects Detection and Classification*, arXiv:1901.08204, 2019.
 3. R. Ding et al., *TDD-net: a tiny defect detection network for printed circuit boards*, CAAI Trans. Intell. Technol., 2019.
-4. K. He, X. Zhang, S. Ren, J. Sun, *Deep Residual Learning for Image Recognition*, CVPR 2016, arXiv:1512.03385.
 
 Dataset je namijenjen istraživačkoj upotrebi; prije redistribucije podataka provjeriti uslove licence na izvornoj stranici DeepPCB-a.
