@@ -16,7 +16,7 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] Skelet repoa, učitavanje DeepPCB-a, podjela po grupama, konverzija u YOLO format
 - [x] Zajednička evaluacija (`src/evaluation/`): metrike, analiza grešaka, poređenje i robusnost
 - [x] EDA (distribucija klasa, veličine boxova i pregled anotacija)
-- [ ] Eksperiment 1: OpenCV + ResNet-18
+- [x] Eksperiment 1: OpenCV + ResNet-18
 - [ ] Eksperiment 2: Faster R-CNN
 - [x] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
 - [x] Eksperiment 3: robustnost (šum, zamućenje, kontrast, svjetlina, pomak test slike) i analiza osjetljivosti (rezultati u [`docs/experiments.md`](docs/experiments.md))
@@ -87,6 +87,18 @@ python -m pytest src/experiment_3_yolo_template/tests
 ```
 
 Eksperiment s drugom rezolucijom ili modelom pokreće se s `--tag` (npr. `--imgsz 960 --tag 960`), a skripta odbija prepisati postojeće težine bez `--overwrite`.
+
+<!-- exp1:start -->
+## Rezultati eksperimenta 1 (OpenCV + ResNet-18, skup test)
+
+| Varijanta | mAP@0.5 | mAP@0.5:0.95 | Recall | F1 |
+|---|---|---|---|---|
+| `resnet18_template` | 0.964 ± 0.003 | 0.618 ± 0.002 | 0.959 ± 0.004 | 0.967 ± 0.001 |
+| `resnet18_test` | 0.960 ± 0.004 | 0.618 ± 0.003 | 0.952 ± 0.007 | 0.963 ± 0.004 |
+
+Prosjek ± odstupanje preko 3 seeda. OpenCV u obje varijante koristi template za pronalaženje kandidata; varijante se razlikuju samo po tome šta vidi mreža. Poređenje mAP@0.5: razlika je u granicama odstupanja između seedova.
+Grafikoni su u `results/figures/exp1/`; težine, predikcije i slike grešaka na Driveu: https://drive.google.com/drive/folders/1vP5VdSzTI3uP4tYB6Bbm89S4nDtSIRdf?usp=sharing
+<!-- exp1:end -->
 
 ## Evaluacija modela
 
