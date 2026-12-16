@@ -1,0 +1,160 @@
+# Kako pokrenuti sve što smo radili
+
+Ovaj vodič vodi korak po korak od praznog računara do svih rezultata. Dio za zajedničku evaluaciju i eksperimente 2 i 3 je potpun; za ostale eksperimente svaki nosilac dopunjava svoj odjeljak (označeno **[dopuniti]**).
+
+## 1. Šta je gdje
+
+| Šta | Gdje | Veličina |
+|---|---|---|
+| Kod, notebookovi, dokumentacija, testovi | GitHub repozitorij | mali |
+| `results/results.csv`: **svi rezultati** (varijanta, seed, skup, mAP, P, R, F1, vrijeme, hardver, commit) | repozitorij | oko 3 KB |
+| `results/robustness_exp3_summary.csv`: rezultati robusnosti (prosjek ± odstupanje preko seedova) | repozitorij | oko 4 KB |
+| `results/robustness_exp2_summary.csv`: rezultati robusnosti eksperimenta 2 (prosjek ± odstupanje preko seedova) | repozitorij | oko 4 KB |
+| `results/exp2/`: predikcije eksperimenta 2 na validaciji (`predictions_val.json`) i robusnost po seedovima (`robustness/`) | repozitorij | oko 400 KB |
+| `results/figures/exp3/`: grafikoni eksperimenta 3 za izvještaj i poster (svaki eksperiment ima svoj podfolder u `results/figures/`) | repozitorij | oko 1 MB |
+| `results/figures/exp2/`: graf robusnosti eksperimenta 2 (`robustness_exp2.png`) | repozitorij | oko 80 KB |
+| Težine modela (`best.pt`), predikcije po slici, analize grešaka sa slikama, krive treniranja | Google Drive: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing** | oko 100 MB samo za eksperiment 3 |
+| Dataset DeepPCB | nije ni u repozitoriju ni na Driveu; svako ga preuzima skriptom `scripts/download_data.py` (licenca samo za istraživanje) | 134 MB |
+
+Struktura na Driveu (`circuitvision/`):
+
+```
+runs/exp3_<varijanta>/seed<N>/weights/best.pt      težine modela (i results.png, args.yaml, krive treniranja)
+results/exp3_<varijanta>/seed<N>/                  predictions_val.json, predictions_test.json, analysis*/ (matrica konfuzije, errors/)
+results/robustness_exp3/                           robustness_exp3_<varijanta>_seed<N>.csv, robustness_exp3_summary.{md,csv,png}
+results/sensitivity_44000020/                      analiza osjetljivosti (cijeli test skup naspram skupa bez slike 44000020)
+```
+
+`<varijanta>` je `yolo_baseline`, `yolo_template_ttd`, `yolo_template_tt` ili `yolo_template_d`.
+
+Eksperiment 2 (Faster R-CNN) ima svoj folder `exp2/` u istom `circuitvision/` folderu:
+
+```
+exp2/<model>/              model_final.pth (težine), last.pth (checkpoint za nastavak), config.json, log.csv, timing.json,
+                           predictions_val.json, predictions_test.json, analysis_val/ (matrica konfuzije, errors/)
+exp2/robustness_test/      robustness_exp2_<varijanta>_seed<N>.csv, robustness_exp2_summary.csv, robustness_exp2.png
+```
+
+`<model>` je `run1`, `run1_seed1`, `run1_seed2` (varijanta `faster_rcnn`, samo test slika) ili `template1`, `template1_seed1`, `template1_seed2` (varijanta `faster_rcnn_template`).
+
+## 2. Okruženje
+
+**Lokalno** (podaci, testovi, evaluacija, grafikoni; bez GPU-a):
+
+```bash
+git clone https://github.com/bmasovic1/MPVI-CircuitVision
+cd MPVI-CircuitVision
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt                 # sve što projekat koristi
+# za testove eksperimenta 3 i grafikone je dovoljno: numpy pillow matplotlib pytest
+python scripts/download_data.py                          # preuzima DeepPCB u data/
+python -m src.data.to_yolo                               # pravi data/yolo (train/val/test, podjela po grupama, seed 42)
+python -m src.evaluation.check_fake                      # mora ispisati SVE PROVJERE PROŠLE
+python -m pytest src/experiment_3_yolo_template/tests    # testovi eksperimenta 3
+python -m pytest src/experiment_2_faster_rcnn/tests     # testovi eksperimenta 2 (trebaju torch i torchvision)
+```
+
+**Google Colab** (treniranje i robustnost; Runtime → Change runtime type → T4 GPU). Notebookovi se otvaraju iz GitHuba (File → Open notebook → GitHub). Prva ćelija povezuje Drive, druga kloni repozitorij i **provjerava da je aktivna prava grana i ispisuje commit**, treća instalira `ultralytics` (istu verziju kao u treningu, 8.4.204) i provjerava GPU, a četvrta preuzima podatke.
+
+## 3. Zajednička evaluacija (svi eksperimenti)
+
+Svaki model upisuje predikcije u formatu iz [`FORMAT.md`](FORMAT.md), a evaluacija ne zna ništa o modelima:
+
+```bash
+python -m src.evaluation.evaluate --pred <predictions_val.json> --split val                 # metrike jednog modela
+python -m src.evaluation.evaluate --pred <predictions_test.json> --split test --exclude 44000020   # bez jedne slike
+python -m src.evaluation.analysis --pred <predictions_val.json> --split val --out <folder>   # matrica konfuzije, zamjene klasa, slike s greškama
+python -m src.evaluation.compare table --split test --out results --plots-out results/figures/exp3 --experiment exp3   # tabela i grafikoni iz results.csv
+python -m src.evaluation.compare table --split val --out results --plots-out results/figures/exp3 --experiment exp3
+```
+
+`compare table` piše tabelu `comparison_<skup>.md` u `--out` i grafikone `comparison_map`, `comparison_metrics`, `comparison_seeds` i `comparison_speed` (po skupu) u `--plots-out`. U repozitoriju (`results/figures/exp3/`) čuvamo `comparison_metrics`, `comparison_seeds`, `comparison_speed` i `robustness_exp3`; `comparison_map` je sadržan u `comparison_metrics`. Opcija `--experiment` uzima samo redove jednog eksperimenta; bez nje se porede svi eksperimenti iz `results.csv`, a takvo zajedničko poređenje se sprema u `results/figures/`.
+
+## 4. Eksperiment 3: YOLO s referentnom slikom (Berin Mašović)
+
+Svi koraci se vrte u Colab notebookovima (ćelije 1 do 4 su zajedničke). Trening jednog seeda traje oko pola sata na T4.
+
+| Korak | Notebook | Šta mijenjaš | Rezultat |
+|---|---|---|---|
+| 1. baseline | `02_yolo_baseline_colab.ipynb` | `SEEDS = '0'`, zatim `'1'`, `'2'` | težine i predikcije za `yolo_baseline` |
+| 2. ttd | `03_yolo_template_colab.ipynb` | `MODE = 'ttd'`, `SEEDS` kao gore | `yolo_template_ttd` |
+| 3. ablacija | isti notebook | `MODE = 'tt'`, pa `'d'` | `yolo_template_tt`, `yolo_template_d` |
+| 4. robustnost i osjetljivost | `04_robustness_colab.ipynb` | `VARIANTS = 'tt baseline ttd'` | CSV-ovi, graf i tabele na Driveu |
+
+Svaki trening dopisuje redove u `results/results.csv` (po jedan za val i za test). Poslije svake sesije se `results/` kopira na Drive (posljednja ćelija). **Ne pokreći dvije sesije istovremeno**, jer jedna prepisuje `results.csv` drugoj. Skripta odbija prepisati postojeće težine bez `--overwrite`; novi eksperiment (npr. druga rezolucija) se pokreće s `--tag`.
+
+Isto iz komandne linije (na računaru s GPU-om, umjesto notebooka):
+
+```bash
+python -m src.experiment_3_yolo_template.yolo_baseline run --model yolov8n.pt --seeds 0 1 2 --epochs 100 --imgsz 640 \
+    --project runs/exp3_yolo_baseline --splits val test
+python -m src.experiment_3_yolo_template.yolo_template run --mode ttd --model yolov8n.pt --seeds 0 1 2 --epochs 100 --imgsz 640 \
+    --project runs/exp3_yolo_template_ttd --splits val test          # isto za --mode tt i --mode d
+python -m src.experiment_3_yolo_template.robustness_exp3 run --variants tt baseline ttd --seeds 0 1 2 \
+    --runs-dir runs --out results/robustness_exp3 --results-csv results/results.csv
+python -m src.experiment_3_yolo_template.robustness_exp3 summary --variants baseline tt ttd --out results/robustness_exp3
+python -m src.experiment_3_yolo_template.sensitivity --results-dir results --out results/sensitivity_44000020
+```
+
+Grafikon robustnosti se iz sažetka crta bez GPU-a:
+
+```bash
+python -m src.experiment_3_yolo_template.robustness_exp3 plot --summary-csv results/robustness_exp3_summary.csv \
+    --out results/figures/exp3/robustness_exp3.png
+```
+
+Robustnost je ispitana za `baseline`, `tt` i `ttd`; varijanta `d` nije obuhvaćena tom analizom. Koraci robustnosti i osjetljivosti ne treniraju ništa: učitavaju težine i predikcije koje su već nastale u koracima 1 do 3. Robustnost za 9 modela traje oko 1 do 2 sata na T4. Svaki model provjerava da "clean" rezultat odgovara `results.csv` (razlika najviše 0.005); ako piše UPOZORENJE, rezultati robusnosti se ne tumače.
+
+## 5. Eksperimenti 1, 2 i 4
+
+**[dopuniti: eksperiment 1, OpenCV oduzimanje + Random Forest/SVM, nosilac Nedim Džindo]**
+
+### Eksperiment 2: Faster R-CNN (Hatab Yahia-Aissa)
+
+Sve se vrti u notebooku `notebooks/05_faster_rcnn_colab.ipynb` (T4 GPU). Ćelije 1 do 3 su zajedničke (Drive, repozitorij na grani `main`, GPU i podaci), a u ćeliji 4 se biraju `INPUT` (`'test'` ili `'template'`) i `SEED` (0, 1, 2). Trening jednog modela traje oko 40 minuta (24 epohe, oko 100 s po epohi).
+
+| Korak | Šta mijenjaš | Rezultat (na Driveu, `exp2/<model>/`) |
+|---|---|---|
+| 1. samo test slika | `INPUT = 'test'`, `SEED = 0`, zatim 1 i 2 | `faster_rcnn`: `run1`, `run1_seed1`, `run1_seed2` |
+| 2. test + template | `INPUT = 'template'`, `SEED` kao gore | `faster_rcnn_template`: `template1`, `template1_seed1`, `template1_seed2` |
+| 3. za svaki model | ništa, ćelije redom | predikcije val i test, metrike, analiza grešaka, `timing.json`, redovi u `results.csv` |
+| 4. robustnost | ništa (svih 6 modela odjednom) | `exp2/robustness_test/` (CSV po modelu, sažetak i graf) |
+
+Checkpoint `last.pth` se snima poslije svake epohe, pa se prekinut trening nastavlja istom ćelijom. Ćelija za `results.csv` se pokreće samo jednom po modelu (inače nastaju dupli redovi); za postojećih 6 modela redovi su već u repozitoriju.
+
+Isto iz komandne linije (na računaru s GPU-om):
+
+```bash
+# trening (varijanta s templateom: --input template; ostali seedovi: --seed 1, --seed 2)
+python -m src.experiment_2_faster_rcnn.train --input test --seed 0 --epochs 24 --out runs/exp2/run1
+python -m src.experiment_2_faster_rcnn.train --input test --seed 0 --epochs 24 --out runs/exp2/run1 --resume runs/exp2/run1/last.pth   # nastavak
+
+# predikcije (vrstu ulaza čita iz config.json pored težina), metrike, analiza grešaka
+python -m src.experiment_2_faster_rcnn.predict --weights runs/exp2/run1/model_final.pth --split val --out runs/exp2/run1/predictions_val.json
+python -m src.experiment_2_faster_rcnn.predict --weights runs/exp2/run1/model_final.pth --split test --out runs/exp2/run1/predictions_test.json
+python -m src.evaluation.evaluate --pred runs/exp2/run1/predictions_val.json --split val
+python -m src.evaluation.analysis --pred runs/exp2/run1/predictions_val.json --split val --out runs/exp2/run1/analysis_val
+
+# vrijeme inferencije (batch 1, 10 zagrijavanja, prosjek 100) i upis u results.csv
+python -m src.experiment_2_faster_rcnn.timing --weights runs/exp2/run1/model_final.pth --json-out runs/exp2/run1/timing.json
+python -m src.evaluation.compare add --experiment exp2 --variant faster_rcnn --seed 0 --pred runs/exp2/run1/predictions_test.json \
+    --split test --ms <ms_mean iz timing.json> --hardware "Colab T4"                                  # isto za --split val
+
+# robustnost jednog modela (test skup); sažetak i graf preko seedova prave zadnje dvije ćelije notebooka
+python -m src.experiment_2_faster_rcnn.robustness --weights runs/exp2/run1/model_final.pth --split test \
+    --out results/exp2/robustness/robustness_exp2_faster_rcnn_seed0.csv
+```
+
+Robustnost za 6 modela traje oko 2 do 2.5 sata na T4. Red `clean` svakog modela mora dati isti mAP@0.5 kao test red u `results.csv`. Rezultati, tumačenje i ograničenja: [`experiments.md`](experiments.md) (odjeljci "Eksperiment 2").
+
+**[dopuniti: eksperiment 4, RT-DETR, nosilac Asmir Prašović]**
+
+Svaki eksperiment upisuje isti format predikcija i redove u isti `results/results.csv`, pa ga zajednička evaluacija iz odjeljka 3 poredi bez izmjena.
+
+## 6. Provjera da sve radi
+
+```bash
+python -m src.evaluation.check_fake                      # evaluacija na lažnim predikcijama s poznatim rezultatom
+python -m pytest src/experiment_3_yolo_template/tests    # 32 test bez GPU-a (kanali, zaštita od prepisivanja, robustnost, grafikoni)
+python -m pytest src/experiment_2_faster_rcnn/tests     # 11 testova bez GPU-a i bez dataseta (kanali, okretanje, model, learning rate, robusnost)
+```
