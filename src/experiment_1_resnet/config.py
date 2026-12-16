@@ -38,7 +38,7 @@ class Config:
     # model i treniranje
     input_mode: str = "template"  # "template": test, template, razlika; "test": samo testni isječak
     pretrained: bool = True
-    epochs: int = 12
+    epochs: int = 20
     freeze_epochs: int = 1
     batch_size: int = 64
     lr: float = 3e-4
