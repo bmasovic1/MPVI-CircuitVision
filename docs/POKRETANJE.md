@@ -148,7 +148,7 @@ Redovi u `results/results.csv` se upisuju zajedničkom komandom `compare add`; s
 
 Vrijeme po slici eksperimenta 1 uključuje cijeli OpenCV dio (na CPU-u) i klasifikaciju isječaka, pa nije direktno uporedivo s brojkama ostalih eksperimenata koje mjere samo mrežu.
 
-Testovi bez GPU-a: `python -m pytest src/experiment_1_resnet/tests`. Rezultati i tumačenje: [`experiments.md`](experiments.md) (odjeljci "Eksperiment 1").
+Testovi bez GPU-a: `python -m pytest src/experiment_1_resnet/tests`. Rezultati i tumačenje: [`experiments.md`](experiments.md).
 
 Isto iz komandne linije (na računaru s GPU-om)
 
