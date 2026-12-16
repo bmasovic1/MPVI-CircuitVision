@@ -15,6 +15,19 @@ Testovi lokalno:
 
     python -m pytest src/experiment_1_resnet/tests -q
 
+Isto iz komandne linije (na računaru s GPU-om)
+
+```bash
+python -m src.experiment_1_resnet.run recall                     # recall OpenCV kandidata na validaciji (bez GPU-a, oko 10 s)
+python -m src.experiment_1_resnet.run train --seeds 0 1 2        # 6 modela (2 ulaza x 3 seeda); postojeće težine učitava, ne trenira ponovo
+python -m src.experiment_1_resnet.run evaluate --split val       # predikcije, redovi u results.csv, tabela, grafikoni, analiza grešaka
+python -m src.experiment_1_resnet.run evaluate --split test      # isto na testu; tek kad su hiperparametri konačni
+python -m src.experiment_1_resnet.run robustness --split test    # robusnost 4 varijante (uz noalign i nobinarize), sažetak i graf
+python -m src.experiment_1_resnet.run sensitivity                # test bez slike 44000020 (traži predikcije na testu)
+python -m src.experiment_1_resnet.run all --test                 # sve gore redom
+python -m src.experiment_1_resnet.run all --quick                # brza proba (2 epohe, 1 seed, malo slika) u runs/quick_run/
+```
+
 ## Fajlovi
 | Fajl | Sadržaj |
 |---|---|
