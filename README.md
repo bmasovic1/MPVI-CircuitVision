@@ -2,7 +2,7 @@
 
 Detekcija i klasifikacija defekata na štampanim pločama (PCB) – projekat iz predmeta MPVI 2026/27.
 
-**Tim:** Mašović Berin, Prašović Asmir, Džindo Nedim, Yahia Elhattab Aissa
+**Tim:** Mašović Berin, Prašović Asmir, Džindo Nedim, Hatab Yahia-Aissa
 
 ## Cilj projekta
 
@@ -16,11 +16,14 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] Skelet repoa, učitavanje DeepPCB-a, podjela po grupama, konverzija u YOLO format
 - [x] Zajednička evaluacija (`src/evaluation/`): metrike, analiza grešaka, poređenje i robusnost
 - [x] EDA (distribucija klasa, veličine boxova i pregled anotacija)
-- [ ] Eksperiment 1: OpenCV + Random Forest/SVM
-- [ ] Eksperiment 2: Faster R-CNN
-- [ ] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija
+- [x] Eksperiment 1: OpenCV + ResNet-18, samo testni isječak i test + template (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
+- [x] Eksperiment 1: robustnost (isti poremećaji kao za eksperimente 2 i 3, test skup, 3 seeda), doprinos poravnanja i binarizacije i analiza osjetljivosti
+- [x] Eksperiment 2: Faster R-CNN, samo test slika i test + template (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
+- [x] Eksperiment 2: robustnost (isti poremećaji kao za eksperiment 3, test skup, 3 seeda)
+- [x] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
+- [x] Eksperiment 3: robustnost (šum, zamućenje, kontrast, svjetlina, pomak test slike) i analiza osjetljivosti (rezultati u [`docs/experiments.md`](docs/experiments.md))
 - [ ] Eksperiment 4: RT-DETR
-- [ ] Robusnost modela, demo, poster i izvještaj
+- [ ] Demo, poster i izvještaj
 
 Plan rada, istraživačka pitanja i nosioci: [`docs/PLAN.md`](docs/PLAN.md) · Format predikcija i alati za evaluaciju: [`docs/FORMAT.md`](docs/FORMAT.md) · Dnevnik eksperimenata: [`docs/experiments.md`](docs/experiments.md)
 
@@ -36,7 +39,7 @@ Potpun opis problema i pregled literature: [`docs/PROBLEM.md`](docs/PROBLEM.md).
 
 ## Četiri eksperimenta
 
-1. **OpenCV + SVM/Random Forest** – oduzimanje testne i template slike, obrada razlike, izdvajanje kandidata za defekte i klasifikacija pronađenih regija.
+1. **OpenCV + ResNet-18** – OpenCV (binarizacija, poravnanje template slike, razlika slika, morfologija) pronalazi kandidate za defekte, a ResNet-18 razvrstava svaki kandidat u pozadinu ili jednu od šest klasa.
 2. **Faster R-CNN** – dvostepeni detektor objekata implementiran pomoću torchvision.
 3. **YOLO + template** – kontrolisano poređenje običnog YOLO baseline modela s varijantom koja koristi testnu sliku, template sliku i njihovu razliku. Ablacijom se ispituje doprinos pojedinačnih ulaza.
 4. **RT-DETR** – transformer-based detektor objekata.
@@ -56,6 +59,89 @@ python -m src.evaluation.check_fake                    # provjera evaluacije, mo
 Modeli se treniraju na Google Colabu (GPU), gdje su dostupni i ostali paketi (`ultralytics`, `torch`, `torchvision`).
 Puni popis paketa je u `requirements.txt`; lokalna instalacija svih paketa nije potrebna za podatke i evaluaciju.
 
+## Rezultati eksperimenta 1 (OpenCV + ResNet-18, test skup, 500 slika)
+
+OpenCV nalazi kandidate pomoću test i template slike, a ResNet-18 (ImageNet težine, 20 epoha) klasificira isječke od 128×128 piksela. Iste su podjela i seedovi (0, 1, 2) kao u ostalim eksperimentima; mijenja se samo ono što vidi mreža. Vrijednosti su prosjek ± odstupanje preko 3 seeda. T = test slika, P = template, D = |T − P|.
+
+| Varijanta | Ulaz mreže (kanali) | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1 | ms/slika (T4) |
+|---|---|---|---|---|---|---|---|
+| `resnet18_test` | T, T, T | 0.960 ± 0.004 | 0.618 ± 0.003 | 0.974 ± 0.002 | 0.952 ± 0.007 | 0.963 ± 0.004 | 23.8 ± 1.5 |
+| `resnet18_template` | T, P, D | 0.964 ± 0.003 | 0.618 ± 0.002 | 0.975 ± 0.002 | 0.959 ± 0.004 | 0.967 ± 0.001 | 26.7 ± 3.2 |
+
+- OpenCV korak pronalazi 97.8% defekata na validaciji (IoU 0.5); poravnanje podiže tu granicu s 93.4% na 95.7%, a spajanje razlomljenih kutija na 97.8%. To je gornja granica za cijeli sistem.
+- Template slika u klasifikatoru daje malu prednost (mAP@0.5 za 0.4 postotna boda, recall za 0.7), u granicama odstupanja između seedova. U obje varijante OpenCV koristi template za pronalaženje kandidata.
+- U odnosu na ostale eksperimente (isti test skup i evaluacija) ovaj pristup je slabiji: Faster R-CNN s templateom ima mAP@0.5 0.993, a YOLOv8n 0.986. Najveća razlika je u mAP@0.5:0.95 (0.618 naprema 0.786 i 0.753), jer su kutije iz OpenCV-a, a mreža ih ne ispravlja. Vrijeme po slici uključuje cijeli OpenCV dio (na CPU-u), pa nije direktno uporedivo s ostalim eksperimentima.
+- Najčešća greška su lažne uzbune na pozadini (oko 166 na test skupu u matrici konfuzije varijante `resnet18_template`), a ne zamjene klasa.
+- Robustnost (test slika se kvari, template ostaje netaknut): model s templateom je gotovo nepromijenjen pri šumu, kontrastu, svjetlini i pomaku do 8 px (mAP@0.5 0.96); najveći pad je pri zamućenju radijusa 2 (0.939). Bez poravnanja pomak od 8 px spušta mAP@0.5 na 0.49, a bez binarizacije kontrast 0.5 na 0.73 i zamućenje 2 na 0.80. Izuzimanje slike `44000020` mijenja mAP@0.5 za najviše 0.0006.
+- Ograničenja: potreban je ispravan template iste ploče; skup je većinom umjetan, svega 3 seeda, a validacija ima samo dvije grupe ploča; 20 epoha nije dalo bolji rezultat od 12 na validaciji. Detalji i tumačenje: [`docs/experiments.md`](docs/experiments.md).
+
+Rezultati su u `results/results.csv`, ostali CSV-ovi s prefiksom `exp1_` i `results/robustness_exp1_summary.csv`, a grafikoni u `results/figures/exp1/`. Težine modela, predikcije po slici i slike grešaka su na Google Driveu: **https://drive.google.com/drive/folders/1vP5VdSzTI3uP4tYB6Bbm89S4nDtSIRdf?usp=sharing**.
+
+### Ponavljanje eksperimenta 1
+
+Colab notebook (T4 GPU): `notebooks/01_resnet18_colab.ipynb` (8 koraka: okruženje i podaci, kod, testovi, OpenCV analiza, treniranje, evaluacija na validaciji, test skup i robustnost, dokumentacija). Prva ćelija ima postavke `QUICK`, `RUN_TEST` i `OVERWRITE`, opisane u [`docs/POKRETANJE.md`](docs/POKRETANJE.md). Testovi (bez GPU-a i bez dataseta):
+
+```bash
+python -m pip install pytest numpy pillow pandas matplotlib opencv-python-headless torch torchvision
+python -m pytest src/experiment_1_resnet/tests
+```
+
+## Rezultati eksperimenta 2 (Faster R-CNN, test skup, 500 slika)
+
+Faster R-CNN ResNet-50 FPN v2 (torchvision, COCO težine), 24 epohe, ista podjela i seedovi (0, 1, 2); mijenja se samo ulaz. Vrijednosti su prosjek ± odstupanje preko 3 seeda, P, R i F1 pri pragu s najboljim F1 (IoU 0.5). T = test slika, P = template, D = |T − P|.
+
+| Varijanta | Ulaz (kanali) | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1 | ms/slika (T4) |
+|---|---|---|---|---|---|---|---|
+| `faster_rcnn` | T, T, T | 0.972 ± 0.002 | 0.774 ± 0.002 | 0.948 ± 0.003 | 0.953 ± 0.007 | 0.951 ± 0.002 | 118.6 ± 2.4 |
+| `faster_rcnn_template` | T, P, D | 0.993 ± 0.001 | 0.786 ± 0.004 | 0.985 ± 0.002 | 0.982 ± 0.003 | 0.983 ± 0.001 | 122.8 ± 2.2 |
+
+- Template slika poboljšava sve metrike, na svakom seedu (mAP@0.5 za 2.1 postotna boda, F1 za 3.3); najviše smanjuje lažne uzbune na namjernim dijelovima ploče (npr. pin-hole).
+- U odnosu na YOLOv8n (eksperiment 3, isti test skup i evaluacija) Faster R-CNN je tačniji (template varijanta: mAP@0.5 0.993 naprema 0.986, mAP@0.5:0.95 0.786 naprema 0.753), ali oko 12 puta sporiji.
+- Robustnost: template model je otporniji na šum i zamućenje, ali gubi prednost pri pomaku test slike od 4 px, a pri 8 px pada na mAP@0.5 0.80; model bez templatea se na pomak ne mijenja. Kod neusklađenog kontrasta i svjetline pada manje od YOLO modela s templateom (kontrast 0.5: 0.941 naprema 0.61).
+- Ograničenja: skup je većinom umjetan, svega 3 seeda, hiperparametri nisu podešavani. Detalji, konfiguracija i tumačenje: [`docs/experiments.md`](docs/experiments.md).
+
+Rezultati su u `results/results.csv`, robustnost u `results/robustness_exp2_summary.csv` i `results/exp2/robustness/`, a graf u `results/figures/exp2/robustness_exp2.png`.
+
+### Ponavljanje eksperimenta 2
+
+Colab notebook (T4 GPU): `notebooks/05_faster_rcnn_colab.ipynb` (trening obje varijante i sva tri seeda, predikcije, evaluacija, vrijeme i robustnost). Testovi (bez GPU-a i bez dataseta):
+
+```bash
+python -m pip install pytest numpy pillow torch torchvision
+python -m pytest src/experiment_2_faster_rcnn/tests
+```
+
+## Rezultati eksperimenta 3 (YOLOv8n, test skup, 500 slika)
+
+Isti model, iste epohe (100, bez ranog zaustavljanja), rezolucija, podjela i seedovi (0, 1, 2); mijenja se samo ulaz. Vrijednosti su prosjek ± odstupanje preko 3 seeda. T = test slika, P = template, D = |T − P|.
+
+| Varijanta | Ulaz (kanali) | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| baseline | T, T, T | 0.962 ± 0.004 | 0.740 ± 0.017 | 0.945 ± 0.008 | 0.929 ± 0.011 | 0.937 ± 0.004 |
+| `d` | D, D, D | 0.702 ± 0.011 | 0.555 ± 0.011 | 0.727 ± 0.014 | 0.739 ± 0.024 | 0.733 ± 0.010 |
+| `ttd` | T, P, D | 0.985 ± 0.001 | 0.743 ± 0.019 | 0.970 ± 0.004 | 0.966 ± 0.005 | 0.968 ± 0.003 |
+| `tt` | T, P, T | 0.986 ± 0.001 | 0.753 ± 0.018 | 0.977 ± 0.004 | 0.975 ± 0.003 | 0.976 ± 0.002 |
+
+- Template slika poboljšava pronalaženje i klasifikaciju defekata (mAP@0.5 za oko 2.3 do 2.5 postotna boda, recall za 3.7 do 4.6 postotnih bodova), i to na svakom seedu.
+- Eksplicitni kanal razlike nije potreban: `tt` je jednak `ttd` u granicama odstupanja.
+- Razlika slika sama (`d`) je znatno lošija od baselinea.
+- Za mAP@0.5:0.95 nema jasne razlike između baselinea, `ttd` i `tt` (razlike su u granicama odstupanja između seedova): nema jasnog poboljšanja preciznosti lokalizacije boxova.
+- Robustnost (test slika se kvari, template ostaje netaknut): prednost template slike nestaje pri pomaku od oko 3 do 4 px i pri neusklađenom kontrastu ili svjetlini, dok je otpornija od baselinea na šum i zamućenje. Izuzimanje slike `44000020` mijenja mAP@0.5 za najviše 0.0023.
+- Ograničenja: skup je većinom umjetan, svega 3 seeda, a validacija ima samo dvije grupe ploča. Detalji, konfiguracija i tumačenje: [`docs/experiments.md`](docs/experiments.md).
+
+Svi rezultati su u `results/results.csv` (po seedovima i skupovima), a grafikoni po eksperimentima u `results/figures/<eksperiment>/` (za eksperiment 3: `results/figures/exp3/`). Sve ostalo (težine modela, predikcije po slici, analize grešaka sa slikama, krive treniranja) je na Google Driveu: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing**. Detaljan vodič kako pokrenuti sve je u [`docs/POKRETANJE.md`](docs/POKRETANJE.md).
+
+### Ponavljanje eksperimenta 3
+
+Colab notebookovi (T4 GPU): `notebooks/02_yolo_baseline_colab.ipynb` (baseline), `notebooks/03_yolo_template_colab.ipynb` (`ttd`, `tt`, `d`) i `notebooks/04_robustness_colab.ipynb` (robustnost i analiza osjetljivosti). Testovi (bez GPU-a):
+
+```bash
+python -m pip install pytest numpy pillow
+python -m pytest src/experiment_3_yolo_template/tests
+```
+
+Eksperiment s drugom rezolucijom ili modelom pokreće se s `--tag` (npr. `--imgsz 960 --tag 960`), a skripta odbija prepisati postojeće težine bez `--overwrite`.
+
 ## Evaluacija modela
 
 Svaki model zapisuje predikcije u `results/<eksperiment>/predictions_val.json` u formatu iz [`docs/FORMAT.md`](docs/FORMAT.md)
@@ -66,13 +152,14 @@ python -m src.evaluation.evaluate --pred results/<eksperiment>/predictions_val.j
 ```
 
 Analiza grešaka, tabela poređenja, mjerenje vremena i robusnost opisani su u [`docs/FORMAT.md`](docs/FORMAT.md).
+Opcija `--exclude` (npr. `--exclude 44000020`) izuzima navedene slike iz evaluacije, za analizu osjetljivosti.
 Svi modeli se mjere istim kodom, na istom validacijskom skupu; test skup se koristi samo za konačno poređenje.
 
 ## Struktura
 
 ```text
 src/data/                         učitavanje, validacija i konverzija podataka
-src/experiment_1_classical/       OpenCV oduzimanje + Random Forest/SVM
+src/experiment_1_resnet/          OpenCV + ResNet-18
 src/experiment_2_faster_rcnn/     Faster R-CNN (torchvision)
 src/experiment_3_yolo_template/   YOLO baseline, YOLO + template, ablacija
 src/experiment_4_rtdetr/          RT-DETR
@@ -88,6 +175,7 @@ demo/                             demo aplikacija/skripta
 
 - Plan i podjela posla: [`docs/PLAN.md`](docs/PLAN.md)
 - Dnevnik eksperimenata: [`docs/experiments.md`](docs/experiments.md)
+- Kako pokrenuti sve (okruženje, podaci, treniranje, evaluacija, grafikoni): [`docs/POKRETANJE.md`](docs/POKRETANJE.md)
 - Zajednički dokument tima: https://docs.google.com/document/d/1ndZP65o3jClo5vU07Cjei9QkXWC-h4XX1Xx2fHTHnPo/edit?tab=t.0
 
 ## Podjela rada
@@ -96,7 +184,7 @@ Konačna imena nosilaca upisati nakon dogovora unutar tima. Svaki nosilac eksper
 
 | Član | Zadatak | Folder |
 |---|---|---|
-| Nedim Džindo | Eksperiment 1: OpenCV + Random Forest/SVM | `src/experiment_1_classical/` |
+| Nedim Džindo | Eksperiment 1: OpenCV + ResNet-18 | `src/experiment_1_resnet/` |
 | Hatab Yahia-Aissa | Eksperiment 2: Faster R-CNN | `src/experiment_2_faster_rcnn/` |
 | Berin Mašović | Eksperiment 3: YOLO baseline + YOLO + template + ablacija; zajednička evaluacija | `src/experiment_3_yolo_template/`, `src/evaluation/` |
 | Asmir Prašović | Eksperiment 4: RT-DETR | `src/experiment_4_rtdetr/` |
