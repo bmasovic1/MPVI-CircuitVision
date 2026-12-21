@@ -1,7 +1,7 @@
 """Robusnost eksperimenta 4: RT-DETR pod šumom, zamućenjem, promjenom kontrasta i svjetline te pomakom test slike.
 
-Poremećaji se primjenjuju samo na TEST sliku (src/evaluation/robustness.py). RT-DETR ne koristi template, pa je pomak
-ovdje samo kontrola (model se na njega ne bi trebao mijenjati). Isti šum kao za ostale modele (seed 0). Ne trenira ništa:
+Poremećaji se primjenjuju samo na TEST sliku (src/evaluation/robustness.py). Varijanta rtdetr ne koristi template, pa je za nju pomak
+samo kontrola; za template varijante (ttd) pomak narušava poravnanje test i template slike. Isti šum kao za ostale modele (seed 0). Ne trenira ništa:
 učitava težine koje je trening već sačuvao (runs/exp4_rtdetr/seed<N>/weights/best.pt).
 
 Vrijedi i kao provjera evaluacije: "clean" red mora dati mAP@0.5 kao test red u results_exp4.csv (ili results.csv) za isti
@@ -180,7 +180,7 @@ def summary(a):
     text = (table("mAP50", "mAP@0.5 (prosjek ± odstupanje preko seedova)", True) + "\n\n"
             + table("delta_mAP50", "Promjena mAP@0.5 u odnosu na neizmijenjene slike (prosjek)", False)
             + f"\n\nBroj seedova po ćeliji: {', '.join(str(x) for x in n_seeds)}. Poremećaji se primjenjuju samo na test sliku; "
-              "RT-DETR ne koristi template, pa je pomak samo kontrola.\n")
+              "Za rtdetr (bez templatea) je pomak samo kontrola; za template varijante pomak narušava poravnanje test i template slike.\n")
     (out / f"robustness_{EXPERIMENT}_summary.md").write_text(text, encoding="utf-8")
     print(text)
     _plot(agg, names, out / f"robustness_{EXPERIMENT}.png")
