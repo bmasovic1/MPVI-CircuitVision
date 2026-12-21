@@ -66,3 +66,16 @@ def test_summary_and_plot_with_baseline(tmp_path):
                        "out": str(tmp_path / "f" / "g.png")})()
     rb.plot_from_summary(b)
     assert (tmp_path / "f" / "g.png").exists()
+
+
+def test_template_input_matches_exp3_and_paths():
+    from src.experiment_3_yolo_template import robustness_exp3 as rb3
+
+    rng = np.random.default_rng(1)
+    test = rng.integers(0, 256, (8, 8), dtype=np.uint8)
+    temp = rng.integers(0, 256, (8, 8), dtype=np.uint8)
+    for short in ("ttd", "tt"):
+        np.testing.assert_array_equal(rb.input_array(test, temp, rb.MODES[short]), rb3.input_array(short, test, temp))
+    np.testing.assert_array_equal(rb.input_array(test), rb3.input_array(None, test, temp))  # bez templatea nepromijenjeno
+    assert str(rb.weights_path("D/runs", "ttd", 1)).replace("\\", "/") == "D/runs/exp4_rtdetr_template_ttd/seed1/weights/best.pt"
+    assert rb.csv_path("out", "tt", 0).name == "robustness_exp4_rtdetr_template_tt_seed0.csv"

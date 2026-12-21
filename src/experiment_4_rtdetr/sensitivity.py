@@ -16,7 +16,7 @@ from src.evaluation.metrics import load_ground_truth, load_predictions
 from src.experiment_3_yolo_template.sensitivity import EXCLUDE, METRICS, compare_full_vs_excluded
 
 EXPERIMENT = "exp4"
-VARIANTS = ["rtdetr"]
+VARIANTS = ["rtdetr", "rtdetr_template_ttd", "rtdetr_template_tt"]  # varijante bez rezultata se preskaču ili traže predikcije, vidi run()
 
 
 def prediction_path(results_dir, variant, seed):

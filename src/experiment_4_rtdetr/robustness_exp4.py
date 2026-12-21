@@ -24,7 +24,8 @@ import numpy as np
 from src.evaluation.robustness import PERTURBATIONS, run_robustness
 
 EXPERIMENT = "exp4"
-VARIANTS = {"rtdetr": "rtdetr"}  # kratko ime -> ime varijante u results.csv
+VARIANTS = {"rtdetr": "rtdetr", "ttd": "rtdetr_template_ttd", "tt": "rtdetr_template_tt"}  # kratko ime -> ime varijante u results.csv
+MODES = {"rtdetr": None, "ttd": "ttd", "tt": "tt"}  # kratko ime -> mode ulaza (None = samo test slika, (T, T, T))
 METRICS = ["mAP50", "mAP50_95", "f1", "delta_mAP50"]
 CHECK_TOLERANCE = 0.005
 BASELINE_NAME = "yolo_baseline"  # Berinov baseline: ista vrsta ulaza (samo test slika), služi za poređenje na grafu
@@ -40,12 +41,23 @@ def csv_path(out_dir, short, seed):
     return Path(out_dir) / f"robustness_{EXPERIMENT}_{VARIANTS[short]}_seed{seed}.csv"
 
 
-def input_array(test):
-    """Ulaz za model: (T, T, T) kao u treningu. Kanali su jednaki, pa redoslijed BGR/RGB nije bitan."""
-    return np.ascontiguousarray(np.stack([test, test, test], axis=-1)[..., ::-1])
+def input_array(test, temp=None, mode=None):
+    """Ulaz za model kao što ga daje cv2.imread na PNG-u iz treninga (BGR redoslijed).
+
+    mode=None: (T, T, T) kao u treningu bez templatea; kanali su jednaki, pa redoslijed BGR/RGB nije bitan.
+    mode="ttd"/"tt": kanali iz eksperimenta 3 (make_channels); trening je čitao PNG pisan kao RGB, a Ultralytics BGR niz
+    ponovo okreće u RGB, zato se niz ovdje predaje okrenut (isto kao u robustness_exp3.input_array).
+    """
+    if mode is None:
+        chans = np.stack([test, test, test], axis=-1)
+    else:
+        from src.experiment_3_yolo_template.yolo_template import make_channels
+
+        chans = make_channels(mode, test, temp)
+    return np.ascontiguousarray(chans[..., ::-1])
 
 
-def make_predict_fn(weights, imgsz=640, conf=0.001, max_det=100, device=None):
+def make_predict_fn(weights, mode=None, imgsz=640, conf=0.001, max_det=100, device=None):
     """Isti parametri predikcije kao u rtdetr.predict, da se "clean" red poklopi s rezultatima treniranja.
 
     RT-DETR nema NMS, pa nema ni praga 'iou'.
@@ -56,8 +68,8 @@ def make_predict_fn(weights, imgsz=640, conf=0.001, max_det=100, device=None):
 
     model = RTDETR(str(weights))
 
-    def predict(test_img, temp_img, image_id):  # temp_img se ne koristi: model ne vidi template
-        results = model.predict(source=input_array(test_img), imgsz=imgsz, conf=conf, max_det=max_det,
+    def predict(test_img, temp_img, image_id):  # temp_img se koristi samo kad je mode zadan (ttd, tt)
+        results = model.predict(source=input_array(test_img, temp_img, mode), imgsz=imgsz, conf=conf, max_det=max_det,
                                 device=device, verbose=False)
         return results_to_preds(results, [image_id])[image_id]
 
@@ -108,7 +120,7 @@ def run(a):
             if not w.exists():
                 raise SystemExit(f"Nema težina: {w}")
             print(f"\n===== {name}, seed {seed} ({a.split}) =====")
-            rows = run_robustness(make_predict_fn(w, device=a.device), EXPERIMENT, name, split=a.split,
+            rows = run_robustness(make_predict_fn(w, MODES[short], device=a.device), EXPERIMENT, name, split=a.split,
                                   out_csv=out, limit=a.limit)
             check_clean(rows, name, seed, a.split, a.results_csv, a.limit)
 
