@@ -4,8 +4,6 @@ U poređenju je kontrola za YOLO + template, a služi i za pitanje 4 iz docs/PLA
 Konvencije prate src/experiment_3_yolo_template/yolo_baseline.py (isti format predikcija, imena varijanti i putanje,
 ista verzija Ultralyticsa i iste augmentacije). Treniranje treba GPU (Google Colab); ostalo radi i lokalno.
 
-Ovaj fajl se gradi korak po korak. Za sada: pomoćne funkcije, treniranje, predikcije, vrijeme inferencije,
-evaluacija i upis u results/results.csv.
 
 Iz korijena projekta:
   python scripts/download_data.py
