@@ -1,0 +1,17 @@
+experiment,variant,perturbation,level,mAP50,mAP50_95,mAP33,f1,delta_mAP50
+exp4,rtdetr_template_ttd,clean,0,0.9942,0.7655,0.9954,0.9874,0.0
+exp4,rtdetr_template_ttd,noise,5,0.9936,0.7439,0.9948,0.9895,-0.0006
+exp4,rtdetr_template_ttd,noise,10,0.9938,0.6053,0.9946,0.989,-0.0004
+exp4,rtdetr_template_ttd,noise,20,0.9925,0.5697,0.9938,0.9869,-0.0017
+exp4,rtdetr_template_ttd,blur,0.5,0.9945,0.8051,0.9958,0.9895,0.0003
+exp4,rtdetr_template_ttd,blur,1.0,0.9943,0.8017,0.9954,0.9874,0.0002
+exp4,rtdetr_template_ttd,blur,2.0,0.9896,0.7638,0.9921,0.9772,-0.0046
+exp4,rtdetr_template_ttd,contrast,0.5,0.9771,0.7207,0.9808,0.9496,-0.0171
+exp4,rtdetr_template_ttd,contrast,0.75,0.9925,0.7716,0.9939,0.9851,-0.0016
+exp4,rtdetr_template_ttd,contrast,1.5,0.9883,0.6043,0.995,0.9824,-0.0058
+exp4,rtdetr_template_ttd,brightness,0.7,0.9893,0.7513,0.9909,0.9685,-0.0048
+exp4,rtdetr_template_ttd,brightness,1.3,0.9943,0.7584,0.9956,0.9883,0.0001
+exp4,rtdetr_template_ttd,shift,1,0.9931,0.7695,0.9948,0.9858,-0.0011
+exp4,rtdetr_template_ttd,shift,2,0.9907,0.7632,0.9921,0.9809,-0.0035
+exp4,rtdetr_template_ttd,shift,4,0.9781,0.7553,0.9816,0.9568,-0.0161
+exp4,rtdetr_template_ttd,shift,8,0.8665,0.6769,0.8723,0.8211,-0.1277

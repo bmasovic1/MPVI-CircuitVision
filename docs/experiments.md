@@ -26,6 +26,10 @@ Svi eksperimenti se mjere istim metrikama i na istom validacijskom skupu (`docs/
 | 19 | 16.12.2026. | Nedim Džindo | exp1 / test skup (500 slika, seedovi 0-2) | Svih 6 modela (2 varijante, 3 seeda) na test skupu, jednom, bez izmjena poslije toga | `resnet18_template` 0.964 ± 0.003 / 0.967 ± 0.001; `resnet18_test` 0.960 ± 0.004 / 0.963 ± 0.004; mAP@0.5:0.95 0.618 ± 0.002 / 0.618 ± 0.003; recall 0.959 / 0.952; 26.7 ± 3.2 / 23.8 ± 1.5 ms po slici | Razlika između varijanti je u granicama odstupanja između seedova: za razliku od eksperimenata 2 i 3 template slika kao ulaz mreže ovdje ne pomaže mjerljivo, jer OpenCV već koristi template za pronalaženje kandidata. Test je malo bolji od validacije (val ima samo dvije grupe ploča). Slabiji od Faster R-CNN (0.993 / 0.786) i YOLO `tt` (0.986 / 0.753), najviše u mAP@0.5:0.95, jer su OpenCV boxovi bez regresije. Vrijeme uključuje cijeli OpenCV dio | `results/results.csv`, `results/exp1_training.csv` |
 | 20 | 16.12.2026. | Nedim Džindo | exp1 / robustnost (test, seedovi 0-2) | Isti alat i poremećaji kao u Exp2 i Exp3 (samo test slika, template netaknut), uz dvije kontrole s jednim seedom: `resnet18_template_noalign` (bez poravnanja) i `resnet18_template_nobinarize` (bez Otsu binarizacije) | mAP@0.5, `resnet18_template`: čisto 0.964, šum 20 0.964, kontrast 0.5 0.964, svjetlina 0.7 0.964, pomak 8 px 0.960, zamućenje 2 0.939. `resnet18_test`: zamućenje 2 0.908, ostalo jednako čistom 0.960. Kontrole: `noalign` čisto 0.945, pomak 2 px 0.889, 4 px 0.677, 8 px 0.492; `nobinarize` kontrast 0.5 0.726, svjetlina 0.7 0.949, zamućenje 2 0.802 | Šum, kontrast, svjetlina i pomak ne smetaju jer ih riješi OpenCV: poravnanje faznom korelacijom otklanja pomak, a Otsu binarizacija neutralizira kontrast i svjetlinu. Bez tih koraka model pada kao YOLO i Faster R-CNN s templateom. Poravnanje donosi i +0.019 na čistim slikama. Jedina prava slabost je zamućenje 2 (0.939; bez templatea 0.908). Kontrole imaju samo jedan seed | `results/robustness_exp1_summary.csv`, `results/figures/exp1/robustness_exp1.png` |
 | 21 | 16.12.2026. | Nedim Džindo | exp1 / osjetljivost | Test skup s cijelom slikom `44000020` (nacrtane anotacije) i bez nje, sve 2 varijante i 3 seeda | mAP@0.5 se mijenja za -0.00002 do +0.0006 po seedu (prosjek po varijanti do +0.0004) | U granicama odstupanja između seedova; zaključci se ne mijenjaju | `results/exp1_sensitivity_44000020.csv` |
+| 22 | 17.12. i 18.12.2026. | Asmir Prašović | exp4 / `rtdetr` | RT-DETR-L (Ultralytics 8.4.204, COCO težine `rtdetr-l.pt`), ulaz (T, T, T), 50 epoha, batch 8, `patience` 100, seedovi 0 do 2, Colab T4 (oko 60 s po epohi) | val 0.962 ± 0.006 / 0.932 ± 0.012; test 0.967 ± 0.008 / 0.947 ± 0.010; mAP@0.5:0.95 test 0.726 ± 0.038; 43.0 ± 1.2 ms po slici | Kontrola bez templatea. U mAP@0.5 jednak YOLO baselineu (0.962, razlika unutar odstupanja), a oko 5 puta sporiji; poređenje nije kontrolisano (drugi model, 50 naspram 100 epoha). Trening je nestabilan: `best.pt` je iz epoha 8, 9 i 20 | `c947c6e` (seed 0), `655e03c` (seedovi 1, 2), `notebooks/06_rtdetr_colab.ipynb` |
+| 23 | 21.12.2026. | Asmir Prašović | exp4 / `rtdetr_template_ttd` | Isti model i postavke; ulaz (T, P, D) | val 0.984 ± 0.002 / 0.973 ± 0.003; test 0.993 ± 0.002 / 0.986 ± 0.002; mAP@0.5:0.95 test 0.752 ± 0.038; 43.0 ± 1.0 ms po slici | Bolji od `rtdetr` u mAP@0.5 (+2.5 boda) i recallu (+5.3 boda), na svakom seedu; mAP@0.5:0.95 bez jasne razlike. Isti obrazac kao u Exp2 i Exp3. Varijanta `tt` nije ispitana | `9c3e84d` (seed 0), `2fe0d28` (seedovi 1, 2), `notebooks/06_rtdetr_colab.ipynb` |
+| 24 | 20.12. i 21.12.2026. | Asmir Prašović | exp4 / robustnost (test, seedovi 0-2) | Isti alat i poremećaji kao u Exp2 i Exp3 (samo test slika, template netaknut) za `rtdetr` i `rtdetr_template_ttd`; `src/experiment_4_rtdetr/robustness_exp4.py` | mAP@0.5, `rtdetr`: šum 20 0.960, zamućenje 2 0.922 ± 0.039, kontrast 0.5 0.959, kontrast 1.5 0.952, pomak 8 px 0.966. `ttd`: šum 20 0.989, zamućenje 2 0.989, kontrast 0.5 0.974, svjetlina 0.7 0.988, pomak 4 px 0.976, pomak 8 px 0.854 | `ttd` je otporniji od `rtdetr` na šum, zamućenje i svjetlinu, a pomak mu šteti (−13.9 boda pri 8 px), jer narušava poravnanje s templateom. Pri 8 px je ipak iznad Faster R-CNN (0.797) i YOLO `tt` (0.697), a pri kontrastu 0.5 znatno iznad njih (0.974 naspram 0.941 i 0.610). Poređenje nije kontrolisano (drugi modeli i treninzi). `rtdetr` nije osjetljiv na pomak (ne koristi template); slabost mu je kontrast 1.5 (−1.5 boda) | `results/robustness_exp4_summary.csv`, `results/exp4/robustness/`, `notebooks/06_rtdetr_colab.ipynb` |
+| 25 | 20.12. i 21.12.2026. | Asmir Prašović | exp4 / osjetljivost | Test skup s cijelom slikom `44000020` i bez nje (2 varijante, 3 seeda) | mAP@0.5 se mijenja za +0.0003 do +0.0004 po seedu (`rtdetr`) i +0.0004 do +0.0025 (`ttd`); prosjek +0.0004 / +0.0013 | Mnogo manje od razlike između varijanti (2.5 boda); zaključci se ne mijenjaju | `results/exp4_sensitivity_44000020.csv` |
 
 
 ## Eksperiment 3: detalji
@@ -237,3 +241,57 @@ Potpuna tabela je u `results/robustness_exp1_summary.csv`, slika u `results/figu
 
 Test skup sa i bez slike `44000020` (nacrtane anotacije): mAP@0.5 se mijenja za -0.00002 do +0.0006 po seedu (`results/exp1_sensitivity_44000020.csv`), u granicama odstupanja između seedova; zaključci se ne mijenjaju.
 <!-- exp1:end -->
+
+## Eksperiment 4: detalji
+
+**Postavke.** RT-DETR-L (Ultralytics 8.4.204, COCO težine `rtdetr-l.pt`), 640 × 640, 50 epoha, batch 8, `patience` 100 (bez ranog zaustavljanja), seedovi 0, 1 i 2, iste augmentacije kao u Exp3 (hue i saturation isključeni). Podjela: 752 slike za trening, 248 za validaciju, 500 službeni test. Colab T4, oko 60 s po epohi, vršna GPU memorija oko 6.7 GB. Predikcije: prag 0.001, najviše 100 detekcija po slici; RT-DETR nema NMS. Zajednički evaluator, P, R i F1 pri pragu s najboljim F1 (IoU 0.5).
+
+| Varijanta | Kanali | Šta ispituje |
+|---|---|---|
+| `rtdetr` | T, T, T | samo testna slika (kontrola) |
+| `rtdetr_template_ttd` | T, P, D | testna slika, template i razlika |
+
+T = test slika, P = template, D = |T − P|. Dataset s tri kanala pravi se istom funkcijom kao za YOLO.
+
+**Rezultati, test skup (prosjek ± odstupanje preko 3 seeda).**
+
+| Varijanta | mAP@0.5 | mAP@0.5:0.95 | mAP@0.33 | Precision | Recall | F1 | ms/slika (T4) |
+|---|---|---|---|---|---|---|---|
+| `rtdetr` | 0.967 ± 0.008 | 0.726 ± 0.038 | 0.973 ± 0.005 | 0.963 ± 0.006 | 0.931 ± 0.016 | 0.947 ± 0.010 | 43.0 ± 1.2 |
+| `rtdetr_template_ttd` | 0.993 ± 0.002 | 0.752 ± 0.038 | 0.995 ± 0.002 | 0.987 ± 0.002 | 0.984 ± 0.001 | 0.986 ± 0.002 | 43.0 ± 1.0 |
+
+**Rezultati, validacija (248 slika, samo dvije grupe ploča, pa nepouzdana).**
+
+| Varijanta | mAP@0.5 | mAP@0.5:0.95 | Recall | F1 |
+|---|---|---|---|---|
+| `rtdetr` | 0.962 ± 0.006 | 0.696 ± 0.038 | 0.919 ± 0.010 | 0.932 ± 0.012 |
+| `rtdetr_template_ttd` | 0.984 ± 0.002 | 0.739 ± 0.029 | 0.970 ± 0.008 | 0.973 ± 0.003 |
+
+**Tumačenje.**
+1. Template slika poboljšava pronalaženje i klasifikaciju: mAP@0.5 raste za oko 2.5 postotna boda, a recall za 5.3, na svakom seedu (najslabiji seed s templateom, 0.990, bolji je od najboljeg bez njega, 0.976). Isti obrazac kao u Exp2 i Exp3.
+2. Za mAP@0.5:0.95 nema jasne razlike (0.726 naspram 0.752 uz odstupanje 0.038 između seedova), pa nema jasnog poboljšanja preciznosti lokalizacije boxova.
+3. `rtdetr_template_ttd` (0.993) je na nivou Faster R-CNN s templateom (0.993) i iznad YOLO `tt` (0.986); `rtdetr` (0.967) je blizu YOLO baselinea (0.962) i ispod Faster R-CNN bez templatea (0.972). Modeli se razlikuju po veličini i treningu (50 naspram 100 epoha kod YOLO-a), pa se razlika ne pripisuje samo arhitekturi. RT-DETR je oko 43 ms po slici, YOLO oko 9 ms, a Faster R-CNN oko 120 ms.
+4. Trening varijante `rtdetr` je nestabilan: `best.pt` je izabran u epohama 8, 9 i 20, a mAP@0.5:0.95 na validaciji pri kraju treninga je oko 0.59 do 0.61 (izabrani checkpointi 0.67 do 0.74). Veliko rasipanje mAP@0.5:0.95 između seedova dolazi uglavnom od izbora checkpointa.
+5. Pri pragu pouzdanosti 0.25 `rtdetr` ima nisku preciznost (oko 0.72 na seedovima 0 i 1), a najbolji F1 postiže tek pri pragu od oko 0.6 do 0.76, pa je slabije kalibrisan.
+
+**Ograničenja.** Skup je većinom umjetan; 3 seeda su gruba procjena odstupanja; RT-DETR-L je trenirao 50 epoha s batchom 8, a YOLOv8n u Exp3 100 s batchom 16 (razliku u odnosu na Exp3 ne treba tumačiti kao razliku arhitektura); hiperparametri nisu podešavani, a trening je nestabilan; varijanta `tt` i ablacija kanala nisu ispitane; vrijeme ne uključuje pravljenje kanala; validacija ima samo dvije grupe ploča.
+
+## Eksperiment 4: robustnost
+
+mAP@0.5 na test skupu, tri seeda; kvari se samo testna slika, template ostaje netaknut. Red `clean` svakog modela poklapa se s test redom u `results.csv`.
+
+| Varijanta | clean | šum 20 | zamućenje 2 | kontrast 0.5 | svjetlina 0.7 | pomak 4 px | pomak 8 px |
+|---|---|---|---|---|---|---|---|
+| `rtdetr` | 0.967 | 0.960 | 0.922 | 0.959 | 0.966 | 0.967 | 0.966 |
+| `rtdetr_template_ttd` | 0.993 | 0.989 | 0.989 | 0.974 | 0.988 | 0.976 | 0.854 |
+
+1. `rtdetr_template_ttd` ostaje iznad `rtdetr` u gotovo svim uslovima; zamućenje 2 gubi 0.3 boda, a `rtdetr` 4.6 (uz veliko rasipanje: ±0.039).
+2. Pomak testne slike je slabost samo varijante s templateom: pri 4 px gubi 1.6 boda, a pri 8 px 13.9 (0.854). `rtdetr` je na pomak neosjetljiv, jer ne koristi template. Pad je manji nego kod Faster R-CNN (0.797) i YOLO `tt` (0.697) pri 8 px.
+3. Kontrast 0.5 šteti `ttd` (−1.8 boda) više nego `rtdetr` (−0.8), ali je i dalje mnogo bolji od Faster R-CNN (0.941) i YOLO `tt` (0.610).
+4. Slabost varijante `rtdetr` je kontrast 1.5 (0.952, −1.5 boda, na svakom seedu).
+
+Potpuna tabela je u `results/robustness_exp4_summary.csv`, slika u `results/figures/exp4/robustness_exp4.png`.
+
+## Eksperiment 4: analiza osjetljivosti (slika 44000020)
+
+Test skup sa i bez slike `44000020` (nacrtane anotacije): mAP@0.5 se mijenja za +0.0003 do +0.0004 po seedu za `rtdetr` i +0.0004 do +0.0025 za `rtdetr_template_ttd` (`results/exp4_sensitivity_44000020.csv`). To je mnogo manje od razlike između varijanti (2.5 boda), pa se zaključci ne mijenjaju.

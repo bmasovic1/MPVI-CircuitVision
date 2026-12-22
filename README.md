@@ -22,7 +22,8 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] Eksperiment 2: robustnost (isti poremećaji kao za eksperiment 3, test skup, 3 seeda)
 - [x] Eksperiment 3: YOLO baseline + YOLO s template informacijama + ablacija (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
 - [x] Eksperiment 3: robustnost (šum, zamućenje, kontrast, svjetlina, pomak test slike) i analiza osjetljivosti (rezultati u [`docs/experiments.md`](docs/experiments.md))
-- [ ] Eksperiment 4: RT-DETR
+- [x] Eksperiment 4: RT-DETR-L, samo test slika i test + template (3 seeda; rezultati ispod i u [`docs/experiments.md`](docs/experiments.md))
+- [x] Eksperiment 4: robustnost (isti poremećaji kao za eksperimente 1 do 3, test skup, 3 seeda) i analiza osjetljivosti (rezultati u [`docs/experiments.md`](docs/experiments.md))
 - [ ] Demo, poster i izvještaj
 
 Plan rada, istraživačka pitanja i nosioci: [`docs/PLAN.md`](docs/PLAN.md) · Format predikcija i alati za evaluaciju: [`docs/FORMAT.md`](docs/FORMAT.md) · Dnevnik eksperimenata: [`docs/experiments.md`](docs/experiments.md)
@@ -42,7 +43,7 @@ Potpun opis problema i pregled literature: [`docs/PROBLEM.md`](docs/PROBLEM.md).
 1. **OpenCV + ResNet-18** – OpenCV (binarizacija, poravnanje template slike, razlika slika, morfologija) pronalazi kandidate za defekte, a ResNet-18 razvrstava svaki kandidat u pozadinu ili jednu od šest klasa.
 2. **Faster R-CNN** – dvostepeni detektor objekata implementiran pomoću torchvision.
 3. **YOLO + template** – kontrolisano poređenje običnog YOLO baseline modela s varijantom koja koristi testnu sliku, template sliku i njihovu razliku. Ablacijom se ispituje doprinos pojedinačnih ulaza.
-4. **RT-DETR** – transformer-based detektor objekata.
+4. **RT-DETR** – transformer-based detektor objekata (RT-DETR-L). Isti model se trenira s ulazom samo test slike i s ulazom test, template i njihova razlika, pa se vidi da li referentna slika pomaže i transformer detektoru.
 
 ## Pokretanje
 
@@ -142,6 +143,35 @@ python -m pytest src/experiment_3_yolo_template/tests
 
 Eksperiment s drugom rezolucijom ili modelom pokreće se s `--tag` (npr. `--imgsz 960 --tag 960`), a skripta odbija prepisati postojeće težine bez `--overwrite`.
 
+## Rezultati eksperimenta 4 (RT-DETR-L, test skup, 500 slika)
+
+Isti model (RT-DETR-L, COCO težine), iste epohe (50), batch (8), rezolucija, podjela i seedovi (0, 1, 2); mijenja se samo ulaz. Vrijednosti su prosjek ± odstupanje preko 3 seeda. T = test slika, P = template, D = |T − P|.
+
+| Varijanta | Ulaz (kanali) | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| `rtdetr` | T, T, T | 0.967 ± 0.008 | 0.726 ± 0.038 | 0.963 ± 0.006 | 0.931 ± 0.016 | 0.947 ± 0.010 |
+| `rtdetr_template_ttd` | T, P, D | 0.993 ± 0.002 | 0.752 ± 0.038 | 0.987 ± 0.002 | 0.984 ± 0.001 | 0.986 ± 0.002 |
+
+- Template slika poboljšava pronalaženje i klasifikaciju defekata (mAP@0.5 za oko 2.5 postotna boda, recall za oko 5.3 boda), i to na svakom seedu.
+- Za mAP@0.5:0.95 nema jasne razlike (0.726 naspram 0.752, uz odstupanje 0.038 između seedova): nema jasnog poboljšanja preciznosti lokalizacije boxova.
+- Vrijeme inferencije je oko 43 ms po slici na T4 za obje varijante (mreža je ista; ne uključuje pravljenje kanala).
+- Robustnost (test slika se kvari, template ostaje netaknut): `ttd` je otporniji od `rtdetr` na zamućenje (pri radijusu 2 gubi 0.3 boda, a `rtdetr` 4.6) i ostaje iznad njega gotovo u svim uslovima. Izuzetak je pomak testne slike od 8 px: `ttd` pada na 0.854 (−13.9 bodova), dok `rtdetr` ostaje na 0.966 jer ne koristi template. Neusklađen kontrast 0.5 više šteti varijanti `ttd` (−1.8 boda) nego `rtdetr` (−0.8). Izuzimanje slike `44000020` mijenja mAP@0.5 za +0.0004 (`rtdetr`) i +0.0013 (`ttd`), u granicama odstupanja.
+- Uporedivost: RT-DETR-L je trenirao 50 epoha s batchom 8, a YOLOv8n u eksperimentu 3 100 epoha s batchom 16 (različiti su i modeli), pa se brojevi eksperimenata 3 i 4 ne mogu direktno porediti. Kontrolisano je samo poređenje `rtdetr` naspram `rtdetr_template_ttd` unutar ovog eksperimenta. Varijanta `tt` i ablacija kanala za RT-DETR nisu ispitane.
+- Ograničenja: skup je većinom umjetan, svega 3 seeda (mAP@0.5:0.95 se jako rasipa između seedova), a validacija ima samo dvije grupe ploča. Detalji, konfiguracija i tumačenje: [`docs/experiments.md`](docs/experiments.md).
+
+Svi rezultati su u `results/results.csv` (po seedovima i skupovima), robustnost u `results/robustness_exp4_summary.csv` i `results/exp4/robustness/`, a grafikoni u `results/figures/exp4/`. Težine modela, predikcije po slici, analize grešaka i krive treniranja su na Google Driveu: **https://drive.google.com/drive/folders/1YOYQU9bU6BOeHokmQpvjSk1iqG29z2E4?usp=sharing**. Detaljan vodič kako pokrenuti sve je u [`docs/POKRETANJE.md`](docs/POKRETANJE.md).
+
+### Ponavljanje eksperimenta 4
+
+Colab notebookovi (T4 GPU): `notebooks/06_rtdetr_colab.ipynb` (trening obje varijante, robustnost i osjetljivost) i `notebooks/07_rtdetr_figures.ipynb` (grafikoni i analiza grešaka). Testovi (bez GPU-a):
+
+```bash
+python -m pip install pytest numpy pillow
+python -m pytest src/experiment_4_rtdetr/tests
+```
+
+Postavke RT-DETR-a (50 epoha, batch 8) se zadaju parametrima `--epochs 50 --batch 8` (zadane vrijednosti skripte su 100 i 16). Skripta odbija prepisati postojeće težine bez `--overwrite`.
+
 ## Evaluacija modela
 
 Svaki model zapisuje predikcije u `results/<eksperiment>/predictions_val.json` u formatu iz [`docs/FORMAT.md`](docs/FORMAT.md)
@@ -162,7 +192,7 @@ src/data/                         učitavanje, validacija i konverzija podataka
 src/experiment_1_resnet/          OpenCV + ResNet-18
 src/experiment_2_faster_rcnn/     Faster R-CNN (torchvision)
 src/experiment_3_yolo_template/   YOLO baseline, YOLO + template, ablacija
-src/experiment_4_rtdetr/          RT-DETR
+src/experiment_4_rtdetr/          RT-DETR (samo test slika i s template slikom)
 src/evaluation/                   zajedničke metrike, analiza grešaka, poređenje i robusnost
 results/                          predikcije i results.csv (format: docs/FORMAT.md)
 scripts/                          pomoćne skripte

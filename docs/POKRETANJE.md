@@ -1,6 +1,6 @@
 # Kako pokrenuti sve što smo radili
 
-Ovaj vodič vodi korak po korak od praznog računara do svih rezultata. Dio za zajedničku evaluaciju i eksperimente 1, 2 i 3 je potpun; za ostale eksperimente svaki nosilac dopunjava svoj odjeljak (označeno **[dopuniti]**).
+Ovaj vodič vodi korak po korak od praznog računara do svih rezultata. Dio za zajedničku evaluaciju i eksperimente 1, 2, 3 i 4 je potpun.
 
 ## 1. Šta je gdje
 
@@ -15,8 +15,12 @@ Ovaj vodič vodi korak po korak od praznog računara do svih rezultata. Dio za z
 | `results/figures/exp1/`: grafikoni eksperimenta 1 (poređenje, robustnost, matrice konfuzije, krive treniranja, primjeri OpenCV koraka) | repozitorij | oko 1.4 MB |
 | `results/figures/exp3/`: grafikoni eksperimenta 3 za izvještaj i poster (svaki eksperiment ima svoj podfolder u `results/figures/`) | repozitorij | oko 1 MB |
 | `results/figures/exp2/`: graf robusnosti eksperimenta 2 (`robustness_exp2.png`) | repozitorij | oko 80 KB |
+| `results/robustness_exp4_summary.csv`: robusnost eksperimenta 4 (prosjek ± odstupanje preko seedova) i `results/exp4/robustness/`: po seedovima | repozitorij | oko 40 KB |
+| `results/exp4_sensitivity_44000020.csv`: eksperiment 4, test skup s cijelom slikom `44000020` i bez nje | repozitorij | manje od 1 KB |
+| `results/figures/exp4/`: grafikoni eksperimenta 4 (poređenje, matrice konfuzije, primjeri grešaka, robustnost, krive treniranja) | repozitorij | oko 3 MB |
 | Težine modela (`best.pt`), predikcije po slici, analize grešaka sa slikama, krive treniranja | Google Drive: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing** | oko 100 MB samo za eksperiment 3 |
 | Eksperiment 1: težine modela (`best.pt`), predikcije po slici, analize grešaka sa slikama | Google Drive (zaseban folder): **https://drive.google.com/drive/folders/1vP5VdSzTI3uP4tYB6Bbm89S4nDtSIRdf?usp=sharing** | oko 270 MB samo težine (6 modela), uz predikcije i slike grešaka |
+| Eksperiment 4: težine modela (`best.pt`), predikcije po slici, krive treniranja | Google Drive (zaseban folder): **https://drive.google.com/drive/folders/1YOYQU9bU6BOeHokmQpvjSk1iqG29z2E4?usp=sharing** | oko 66 MB po modelu (6 modela) |
 | Dataset DeepPCB | nije ni u repozitoriju ni na Driveu; svako ga preuzima skriptom `scripts/download_data.py` (licenca samo za istraživanje) | 134 MB |
 
 Struktura na Driveu (`circuitvision/`):
@@ -39,6 +43,18 @@ exp2/robustness_test/      robustness_exp2_<varijanta>_seed<N>.csv, robustness_e
 ```
 
 `<model>` je `run1`, `run1_seed1`, `run1_seed2` (varijanta `faster_rcnn`, samo test slika) ili `template1`, `template1_seed1`, `template1_seed2` (varijanta `faster_rcnn_template`).
+
+Eksperiment 4 (RT-DETR) ima svoj `circuitvision/` folder na Driveu (link u tabeli iznad):
+
+```
+runs/exp4_<varijanta>/seed<N>/weights/best.pt     težine, train_info.json (trajanje, GPU memorija), results.csv (krive treniranja)
+results/exp4_<varijanta>/seed<N>/                  predictions_val.json, predictions_test.json
+results/results_exp4.csv                           redovi koje trening dopisuje (kopiraju se u results/results.csv)
+results/robustness_exp4/                           robustness_exp4_<varijanta>_seed<N>.csv, robustness_exp4_summary.{md,csv,png}
+results/sensitivity_exp4/                          exp4_sensitivity_44000020.{md,csv}
+```
+
+`<varijanta>` je `rtdetr` (samo test slika) ili `rtdetr_template_ttd` (test, template i razlika).
 
 Eksperiment 1 (OpenCV + ResNet-18) ima svoj `circuitvision/` folder na Driveu (link u tabeli iznad):
 
@@ -65,6 +81,7 @@ python -m src.data.to_yolo                               # pravi data/yolo (trai
 python -m src.evaluation.check_fake                      # mora ispisati SVE PROVJERE PROŠLE
 python -m pytest src/experiment_3_yolo_template/tests    # testovi eksperimenta 3
 python -m pytest src/experiment_2_faster_rcnn/tests     # testovi eksperimenta 2 (trebaju torch i torchvision)
+python -m pytest src/experiment_4_rtdetr/tests          # testovi eksperimenta 4 (bez GPU-a)
 ```
 
 **Google Colab** (treniranje i robustnost; Runtime → Change runtime type → T4 GPU). Notebookovi se otvaraju iz GitHuba (File → Open notebook → GitHub). Prva ćelija povezuje Drive, druga kloni repozitorij i **provjerava da je aktivna prava grana i ispisuje commit**, treća instalira `ultralytics` (istu verziju kao u treningu, 8.4.204) i provjerava GPU, a četvrta preuzima podatke.
@@ -203,7 +220,35 @@ python -m src.experiment_2_faster_rcnn.robustness --weights runs/exp2/run1/model
 
 Robustnost za 6 modela traje oko 2 do 2.5 sata na T4. Red `clean` svakog modela mora dati isti mAP@0.5 kao test red u `results.csv`. Rezultati, tumačenje i ograničenja: [`experiments.md`](experiments.md) (odjeljci "Eksperiment 2").
 
-**[dopuniti: eksperiment 4, RT-DETR, nosilac Asmir Prašović]**
+### Eksperiment 4: RT-DETR (Asmir Prašović)
+
+Treniranje se vrti u notebooku `notebooks/06_rtdetr_colab.ipynb` (T4 GPU; ćelije 1 do 5 su zajedničke), a slike za izvještaj pravi `notebooks/07_rtdetr_figures.ipynb` (bez GPU-a, Run all). Isti model (RT-DETR-L, 50 epoha, batch 8), mijenja se samo ulaz. Trening jednog seeda traje oko 50 minuta (60 s po epohi).
+
+| Korak | Šta radi | Rezultat (na Driveu) |
+|---|---|---|
+| 1. brza proba | ćelije "Brza proba" (1 epoha, 10% podataka, privremeni folderi) | ne dira Drive ni `results/` |
+| 2. samo test slika | ćelije za seed 0, 1, 2 | `rtdetr`: `runs/exp4_rtdetr/`, `results/exp4_rtdetr/` |
+| 3. test + template + razlika | ćelije za seed 0, 1, 2 | `rtdetr_template_ttd`: `runs/exp4_rtdetr_template_ttd/` |
+| 4. robustnost i osjetljivost | brza proba (20 slika), pa puno pokretanje, sažetak, osjetljivost | `results/robustness_exp4/`, `results/sensitivity_exp4/` |
+
+Redovi se dopisuju u `results_exp4.csv` na Driveu (za postojećih 12 redova već su u `results/results.csv`). Ne pokreći dva puta ćeliju za isti seed i varijantu (dupli redovi).
+
+Isto iz komandne linije (na računaru s GPU-om):
+
+```bash
+python -m src.experiment_4_rtdetr.rtdetr run --model rtdetr-l.pt --seeds 0 1 2 --epochs 50 --imgsz 640 --batch 8 \
+    --project runs/exp4_rtdetr --results-dir results/exp4_rtdetr --splits val test
+python -m src.experiment_4_rtdetr.rtdetr_template run --mode ttd --model rtdetr-l.pt --seeds 0 1 2 --epochs 50 --imgsz 640 --batch 8 \
+    --project runs/exp4_rtdetr_template_ttd --results-dir results/exp4_rtdetr_template_ttd --splits val test
+
+# robustnost obje varijante (test skup), sažetak i osjetljivost (slika 44000020)
+python -m src.experiment_4_rtdetr.robustness_exp4 run --variants rtdetr ttd --seeds 0 1 2 --runs-dir runs \
+    --out results/robustness_exp4 --results-csv results/results.csv
+python -m src.experiment_4_rtdetr.robustness_exp4 summary --variants rtdetr ttd --out results/robustness_exp4
+python -m src.experiment_4_rtdetr.sensitivity --results-dir results --out results/sensitivity_exp4
+```
+
+Robustnost za 6 modela traje oko 40 minuta na T4. Red `clean` svakog modela mora dati isti mAP@0.5 kao test red u `results.csv`; ako piše UPOZORENJE ili "nema reference", `--results-csv` ne pokazuje na pravi fajl. Na Colabu je to `results_exp4.csv` na Driveu. Konačne epohe i batch (50 i 8) razlikuju se od YOLO-a (100 i 16), pa poređenje s eksperimentom 3 nije kontrolisano. Rezultati i tumačenje: [`experiments.md`](experiments.md) (odjeljci "Eksperiment 4").
 
 Svaki eksperiment upisuje isti format predikcija i redove u isti `results/results.csv`, pa ga zajednička evaluacija iz odjeljka 3 poredi bez izmjena.
 
@@ -214,4 +259,5 @@ python -m src.evaluation.check_fake                      # evaluacija na lažnim
 python -m pytest src/experiment_3_yolo_template/tests    # 32 test bez GPU-a (kanali, zaštita od prepisivanja, robustnost, grafikoni)
 python -m pytest src/experiment_2_faster_rcnn/tests     # 11 testova bez GPU-a i bez dataseta (kanali, okretanje, model, learning rate, robusnost)
 python -m pytest src/experiment_1_resnet/tests          # 14 testova (OpenCV obrada, isječci, treniranje, spremanje težina, upis dokumentacije); trebaju torch, torchvision, opencv i pandas
+python -m pytest src/experiment_4_rtdetr/tests          # 15 testova bez GPU-a i bez dataseta (pomoćne funkcije, kanali templatea, robustnost, sažetak i graf)
 ```
