@@ -4,7 +4,7 @@
 
 | # | Eksperiment | Šta ispituje | Nosilac | Folder |
 |---|---|---|---|---|
-| 1 | OpenCV + Random Forest/SVM | koliko se može postići klasičnom obradom slike i klasifikacijom izdvojenih regija | Član 1 | `src/experiment_1_classical/` |
+| 1 | OpenCV + ResNet-18 | koliko se može postići klasičnom obradom slike i klasifikacijom izdvojenih regija | Član 1 | `src/experiment_1_resnet/` |
 | 2 | Faster R-CNN | dvostepena detekcija objekata (torchvision, 6 klasa + pozadina) | Hatab Yahia-Aissa | `src/experiment_2_faster_rcnn/` |
 | 3 | YOLO baseline + YOLO + template | doprinos referentne slike, uz kontrolisano poređenje i ablaciju | Berin Mašović | `src/experiment_3_yolo_template/` |
 | 4 | RT-DETR | transformer-based detekcija objekata | Član 4 | `src/experiment_4_rtdetr/` |
