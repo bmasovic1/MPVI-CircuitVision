@@ -4,7 +4,7 @@ Upis rezultata jednog eksperimenta iz fajla s predikcijama:
   python -m src.evaluation.compare add --experiment exp3 --variant yolo_template --seed 0 \
       --pred results/exp3/predictions_val.json --split val --ms 12.4 --hardware "Colab T4"
 Tabela poređenja i grafovi:
-  python -m src.evaluation.compare table --split val --out results --plots-out results/figures/exp3 --experiment exp3
+  python -m src.evaluation.compare table --split val --out results/exp3 --plots-out results/exp3/figures --experiment exp3
 
 Kolone results.csv prate docs/FORMAT.md. Precision, recall i F1 u njemu su pri pragu pouzdanosti s najboljim F1
 (IoU 0.5), da ne zavise od proizvoljnog praga.
@@ -303,8 +303,8 @@ def main():
     t_ = sub.add_parser("table", help="tabela poređenja i grafovi iz results.csv")
     t_.add_argument("--csv", default=DEFAULT_CSV)
     t_.add_argument("--split", default="val", choices=["val", "test"])
-    t_.add_argument("--out", default="results", help="folder za tabelu poređenja (.md)")
-    t_.add_argument("--plots-out", help="folder za grafikone (zadano isto što i --out, npr. results/figures/exp3)")
+    t_.add_argument("--out", default="results/comparison", help="folder za tabelu poređenja (.md)")
+    t_.add_argument("--plots-out", help="folder za grafikone (zadano isto što i --out, npr. results/exp3/figures)")
     t_.add_argument("--experiment", help="samo ovaj eksperiment (npr. exp3); bez toga se porede svi eksperimenti u results.csv")
     a = ap.parse_args()
 

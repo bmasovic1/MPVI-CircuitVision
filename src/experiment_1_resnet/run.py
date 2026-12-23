@@ -77,7 +77,7 @@ def cmd_recall(args):
         "osnovno": candidate_recall("val", replace(cfg, align=False, merge_boxes=False)),
         "+ poravnanje": candidate_recall("val", replace(cfg, merge_boxes=False)),
         "+ spajanje boxova": candidate_recall("val", cfg)}).T
-    recall.round(4).to_csv(paths.results / "exp1_opencv_recall.csv", index_label="postupak")
+    recall.round(4).to_csv(paths.results / "exp1" / "opencv_recall.csv", index_label="postupak")
     print(recall.round(4))
 
 

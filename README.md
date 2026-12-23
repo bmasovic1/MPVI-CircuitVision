@@ -76,7 +76,7 @@ OpenCV nalazi kandidate pomoću test i template slike, a ResNet-18 (ImageNet te�
 - Robustnost (test slika se kvari, template ostaje netaknut): model s templateom je gotovo nepromijenjen pri šumu, kontrastu, svjetlini i pomaku do 8 px (mAP@0.5 0.96); najveći pad je pri zamućenju radijusa 2 (0.939). Bez poravnanja pomak od 8 px spušta mAP@0.5 na 0.49, a bez binarizacije kontrast 0.5 na 0.73 i zamućenje 2 na 0.80. Izuzimanje slike `44000020` mijenja mAP@0.5 za najviše 0.0006.
 - Ograničenja: potreban je ispravan template iste ploče; skup je većinom umjetan, svega 3 seeda, a validacija ima samo dvije grupe ploča; 20 epoha nije dalo bolji rezultat od 12 na validaciji. Detalji i tumačenje: [`docs/experiments.md`](docs/experiments.md).
 
-Rezultati su u `results/results.csv`, ostali CSV-ovi s prefiksom `exp1_` i `results/robustness_exp1_summary.csv`, a grafikoni u `results/figures/exp1/`. Težine modela, predikcije po slici i slike grešaka su na Google Driveu: **https://drive.google.com/drive/folders/1vP5VdSzTI3uP4tYB6Bbm89S4nDtSIRdf?usp=sharing**.
+Rezultati su u `results/results.csv`, ostali CSV-ovi s prefiksom `exp1_` i `results/exp1/robustness_summary.csv`, a grafikoni u `results/exp1/figures/`. Težine modela, predikcije po slici i slike grešaka su na Google Driveu: **https://drive.google.com/drive/folders/1vP5VdSzTI3uP4tYB6Bbm89S4nDtSIRdf?usp=sharing**.
 
 ### Ponavljanje eksperimenta 1
 
@@ -101,7 +101,7 @@ Faster R-CNN ResNet-50 FPN v2 (torchvision, COCO težine), 24 epohe, ista podjel
 - Robustnost: template model je otporniji na šum i zamućenje, ali gubi prednost pri pomaku test slike od 4 px, a pri 8 px pada na mAP@0.5 0.80; model bez templatea se na pomak ne mijenja. Kod neusklađenog kontrasta i svjetline pada manje od YOLO modela s templateom (kontrast 0.5: 0.941 naprema 0.61).
 - Ograničenja: skup je većinom umjetan, svega 3 seeda, hiperparametri nisu podešavani. Detalji, konfiguracija i tumačenje: [`docs/experiments.md`](docs/experiments.md).
 
-Rezultati su u `results/results.csv`, robustnost u `results/robustness_exp2_summary.csv` i `results/exp2/robustness/`, a graf u `results/figures/exp2/robustness_exp2.png`.
+Rezultati su u `results/results.csv`, robustnost u `results/exp2/robustness_summary.csv` i `results/exp2/robustness/`, a graf u `results/exp2/figures/robustness_exp2.png`.
 
 ### Ponavljanje eksperimenta 2
 
@@ -130,7 +130,7 @@ Isti model, iste epohe (100, bez ranog zaustavljanja), rezolucija, podjela i see
 - Robustnost (test slika se kvari, template ostaje netaknut): prednost template slike nestaje pri pomaku od oko 3 do 4 px i pri neusklađenom kontrastu ili svjetlini, dok je otpornija od baselinea na šum i zamućenje. Izuzimanje slike `44000020` mijenja mAP@0.5 za najviše 0.0023.
 - Ograničenja: skup je većinom umjetan, svega 3 seeda, a validacija ima samo dvije grupe ploča. Detalji, konfiguracija i tumačenje: [`docs/experiments.md`](docs/experiments.md).
 
-Svi rezultati su u `results/results.csv` (po seedovima i skupovima), a grafikoni po eksperimentima u `results/figures/<eksperiment>/` (za eksperiment 3: `results/figures/exp3/`). Sve ostalo (težine modela, predikcije po slici, analize grešaka sa slikama, krive treniranja) je na Google Driveu: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing**. Detaljan vodič kako pokrenuti sve je u [`docs/POKRETANJE.md`](docs/POKRETANJE.md).
+Svi rezultati su u `results/results.csv` (po seedovima i skupovima), a grafikoni po eksperimentima u `results/<eksperiment>/figures/` (za eksperiment 3: `results/exp3/figures/`). Sve ostalo (težine modela, predikcije po slici, analize grešaka sa slikama, krive treniranja) je na Google Driveu: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing**. Detaljan vodič kako pokrenuti sve je u [`docs/POKRETANJE.md`](docs/POKRETANJE.md).
 
 ### Ponavljanje eksperimenta 3
 
@@ -149,17 +149,17 @@ Isti model (RT-DETR-L, COCO težine), iste epohe (50), batch (8), rezolucija, po
 
 | Varijanta | Ulaz (kanali) | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|
-| `rtdetr` | T, T, T | 0.967 ± 0.008 | 0.726 ± 0.038 | 0.963 ± 0.006 | 0.931 ± 0.016 | 0.947 ± 0.010 |
+| `rtdetr` | T, T, T | 0.967 ± 0.008 | 0.725 ± 0.038 | 0.963 ± 0.006 | 0.931 ± 0.016 | 0.947 ± 0.010 |
 | `rtdetr_template_ttd` | T, P, D | 0.993 ± 0.002 | 0.752 ± 0.038 | 0.987 ± 0.002 | 0.984 ± 0.001 | 0.986 ± 0.002 |
 
 - Template slika poboljšava pronalaženje i klasifikaciju defekata (mAP@0.5 za oko 2.5 postotna boda, recall za oko 5.3 boda), i to na svakom seedu.
-- Za mAP@0.5:0.95 nema jasne razlike (0.726 naspram 0.752, uz odstupanje 0.038 između seedova): nema jasnog poboljšanja preciznosti lokalizacije boxova.
+- Za mAP@0.5:0.95 nema jasne razlike (0.725 naspram 0.752, uz odstupanje 0.038 između seedova): nema jasnog poboljšanja preciznosti lokalizacije boxova.
 - Vrijeme inferencije je oko 43 ms po slici na T4 za obje varijante (mreža je ista; ne uključuje pravljenje kanala).
 - Robustnost (test slika se kvari, template ostaje netaknut): `ttd` je otporniji od `rtdetr` na zamućenje (pri radijusu 2 gubi 0.3 boda, a `rtdetr` 4.6) i ostaje iznad njega gotovo u svim uslovima. Izuzetak je pomak testne slike od 8 px: `ttd` pada na 0.854 (−13.9 bodova), dok `rtdetr` ostaje na 0.966 jer ne koristi template. Neusklađen kontrast 0.5 više šteti varijanti `ttd` (−1.8 boda) nego `rtdetr` (−0.8). Izuzimanje slike `44000020` mijenja mAP@0.5 za +0.0004 (`rtdetr`) i +0.0013 (`ttd`), u granicama odstupanja.
 - Uporedivost: RT-DETR-L je trenirao 50 epoha s batchom 8, a YOLOv8n u eksperimentu 3 100 epoha s batchom 16 (različiti su i modeli), pa se brojevi eksperimenata 3 i 4 ne mogu direktno porediti. Kontrolisano je samo poređenje `rtdetr` naspram `rtdetr_template_ttd` unutar ovog eksperimenta. Varijanta `tt` i ablacija kanala za RT-DETR nisu ispitane.
 - Ograničenja: skup je većinom umjetan, svega 3 seeda (mAP@0.5:0.95 se jako rasipa između seedova), a validacija ima samo dvije grupe ploča. Detalji, konfiguracija i tumačenje: [`docs/experiments.md`](docs/experiments.md).
 
-Svi rezultati su u `results/results.csv` (po seedovima i skupovima), robustnost u `results/robustness_exp4_summary.csv` i `results/exp4/robustness/`, a grafikoni u `results/figures/exp4/`. Težine modela, predikcije po slici, analize grešaka i krive treniranja su na Google Driveu: **https://drive.google.com/drive/folders/1YOYQU9bU6BOeHokmQpvjSk1iqG29z2E4?usp=sharing**. Detaljan vodič kako pokrenuti sve je u [`docs/POKRETANJE.md`](docs/POKRETANJE.md).
+Svi rezultati su u `results/results.csv` (po seedovima i skupovima), robustnost u `results/exp4/robustness_summary.csv` i `results/exp4/robustness/`, a grafikoni u `results/exp4/figures/`. Težine modela, predikcije po slici, analize grešaka i krive treniranja su na Google Driveu: **https://drive.google.com/drive/folders/1YOYQU9bU6BOeHokmQpvjSk1iqG29z2E4?usp=sharing**. Detaljan vodič kako pokrenuti sve je u [`docs/POKRETANJE.md`](docs/POKRETANJE.md).
 
 ### Ponavljanje eksperimenta 4
 

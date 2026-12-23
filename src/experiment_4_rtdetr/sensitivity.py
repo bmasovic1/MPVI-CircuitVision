@@ -43,7 +43,7 @@ def run(results_dir, out_dir, seeds=(0, 1, 2), variants=VARIANTS, root="data/Dee
     out.mkdir(parents=True, exist_ok=True)
     if not rows:
         raise SystemExit("Nema predikcija za analizu.")
-    with open(out / f"{EXPERIMENT}_sensitivity_44000020.csv", "w", newline="", encoding="utf-8") as f:
+    with open(out / f"sensitivity_44000020.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
@@ -59,7 +59,7 @@ def run(results_dir, out_dir, seeds=(0, 1, 2), variants=VARIANTS, root="data/Dee
             cells.append(f"{m['full']:.4f} / {m['excl']:.4f} / {m['delta']:+.4f}")
         lines.append(f"| {variant} | {len(rs)} | " + " | ".join(cells) + " |")
     text = "\n".join(lines) + f"\n\nIzuzeta slika: {', '.join(EXCLUDE)}. Skup: službeni test (500 slika). Vrijednosti su prosjek preko seedova.\n"
-    (out / f"{EXPERIMENT}_sensitivity_44000020.md").write_text(text, encoding="utf-8")
+    (out / f"sensitivity_44000020.md").write_text(text, encoding="utf-8")
     print("\n" + text)
     return rows
 
@@ -67,7 +67,7 @@ def run(results_dir, out_dir, seeds=(0, 1, 2), variants=VARIANTS, root="data/Dee
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--results-dir", default="results", help="folder koji sadrži exp4_rtdetr/seed<N>/predictions_test.json")
-    ap.add_argument("--out", default="results")
+    ap.add_argument("--out", default="results/exp4")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--root", default="data/DeepPCB")
     a = ap.parse_args()

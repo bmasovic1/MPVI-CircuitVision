@@ -6,9 +6,10 @@ Poremećaji se primjenjuju samo na TEST sliku, template ostaje netaknut (src/eva
 Vrijedi i kao provjera evaluacije: "clean" red mora dati mAP@0.5 kao red u results.csv za isti model i skup (tolerancija 0.005).
 
 Iz korijena projekta:
-  python -m src.experiment_3_yolo_template.robustness_exp3 run --variants baseline tt ttd --seeds 0 1 2 --runs-dir <DRIVE>/runs --out results
-  python -m src.experiment_3_yolo_template.robustness_exp3 summary --out results
-  python -m src.experiment_3_yolo_template.robustness_exp3 plot --summary-csv results/robustness_exp3_summary.csv
+  python -m src.experiment_3_yolo_template.robustness_exp3 run --variants baseline tt ttd --seeds 0 1 2 --runs-dir <DRIVE>/runs --out results/exp3/robustness
+  python -m src.experiment_3_yolo_template.robustness_exp3 summary --out results/exp3/robustness
+cp results/exp3/robustness/robustness_exp3_summary.csv results/exp3/robustness_summary.csv
+  python -m src.experiment_3_yolo_template.robustness_exp3 plot --summary-csv results/exp3/robustness_summary.csv
 """
 import argparse
 import csv
@@ -250,18 +251,18 @@ def main():
     r.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     r.add_argument("--runs-dir", required=True, help="folder s runs/exp3_<varijanta>/seed<N>/weights/best.pt")
     r.add_argument("--split", default="test", choices=["val", "test"])
-    r.add_argument("--out", default="results")
+    r.add_argument("--out", default="results/exp3/robustness")
     r.add_argument("--results-csv", default="results/results.csv", help="za provjeru 'clean' reda")
     r.add_argument("--limit", type=int, help="samo prvih N slika (brza proba)")
     r.add_argument("--force", action="store_true", help="ponovo izračunaj i ako CSV već postoji")
     r.add_argument("--device", default=None)
     s = sub.add_parser("summary", help="prosjek ± odstupanje preko seedova: tabela, CSV i graf")
     s.add_argument("--variants", nargs="+", default=["baseline", "tt", "ttd"], choices=list(VARIANTS))
-    s.add_argument("--out", default="results")
+    s.add_argument("--out", default="results/exp3/robustness")
     pl = sub.add_parser("plot", help="nacrtaj graf iz robustness_exp3_summary.csv (bez GPU-a i bez pojedinačnih CSV-ova)")
-    pl.add_argument("--summary-csv", default="results/robustness_exp3_summary.csv")
+    pl.add_argument("--summary-csv", default="results/exp3/robustness_summary.csv")
     pl.add_argument("--variants", nargs="+", default=["baseline", "tt", "ttd"], choices=list(VARIANTS))
-    pl.add_argument("--out", default="results/figures/exp3/robustness_exp3.png")
+    pl.add_argument("--out", default="results/exp3/figures/robustness_exp3.png")
     a = ap.parse_args()
     {"run": run, "summary": summary, "plot": plot_from_summary}[a.cmd](a)
 

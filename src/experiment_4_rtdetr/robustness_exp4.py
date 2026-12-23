@@ -11,8 +11,8 @@ Iz korijena projekta:
   python -m src.experiment_4_rtdetr.robustness_exp4 run --seeds 0 1 2 --runs-dir <DRIVE>/runs --out <DRIVE>/results/robustness_exp4 \
       --results-csv <DRIVE>/results/results_exp4.csv
   python -m src.experiment_4_rtdetr.robustness_exp4 summary --out <DRIVE>/results/robustness_exp4
-  python -m src.experiment_4_rtdetr.robustness_exp4 plot --summary-csv results/robustness_exp4_summary.csv \
-      --baseline-summary results/robustness_exp3_summary.csv      # RT-DETR naspram YOLO baselinea na istom grafu
+  python -m src.experiment_4_rtdetr.robustness_exp4 plot --summary-csv results/exp4/robustness_summary.csv \
+      --baseline-summary results/exp3/robustness_summary.csv      # RT-DETR naspram YOLO baselinea na istom grafu
 """
 import argparse
 import csv
@@ -268,7 +268,7 @@ def main():
     r.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     r.add_argument("--runs-dir", required=True, help="folder s runs/exp4_rtdetr/seed<N>/weights/best.pt")
     r.add_argument("--split", default="test", choices=["val", "test"])
-    r.add_argument("--out", default="results")
+    r.add_argument("--out", default="results/exp4/robustness")
     r.add_argument("--results-csv", default="results/results.csv",
                    help="za provjeru 'clean' reda (kod tebe: <DRIVE>/results/results_exp4.csv)")
     r.add_argument("--limit", type=int, help="samo prvih N slika (brza proba)")
@@ -276,12 +276,12 @@ def main():
     r.add_argument("--device", default=None)
     s = sub.add_parser("summary", help="prosjek ± odstupanje preko seedova: tabela, CSV i graf")
     s.add_argument("--variants", nargs="+", default=["rtdetr"], choices=list(VARIANTS))
-    s.add_argument("--out", default="results")
+    s.add_argument("--out", default="results/exp4/robustness")
     pl = sub.add_parser("plot", help="nacrtaj graf iz robustness_exp4_summary.csv (bez GPU-a i bez pojedinačnih CSV-ova)")
-    pl.add_argument("--summary-csv", default="results/robustness_exp4_summary.csv")
+    pl.add_argument("--summary-csv", default="results/exp4/robustness_summary.csv")
     pl.add_argument("--baseline-summary", help="robustness_exp3_summary.csv: dodaje YOLO baseline na isti graf")
     pl.add_argument("--variants", nargs="+", default=["rtdetr"], choices=list(VARIANTS))
-    pl.add_argument("--out", default="results/figures/exp4/robustness_exp4.png")
+    pl.add_argument("--out", default="results/exp4/figures/robustness_exp4.png")
     a = ap.parse_args()
     {"run": run, "summary": summary, "plot": plot_from_summary}[a.cmd](a)
 

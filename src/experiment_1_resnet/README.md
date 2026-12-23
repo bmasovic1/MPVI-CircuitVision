@@ -43,8 +43,8 @@ python -m src.experiment_1_resnet.run all --quick                # brza proba (2
 | Gdje | Šta |
 |---|---|
 | `results/results.csv` | redovi `exp1` (upisuje `python -m src.evaluation.compare add`) |
-| `results/exp1_*.csv`, `results/robustness_exp1_summary.csv` | recall OpenCV koraka, treniranje, robusnost, osjetljivost |
-| `results/figures/exp1/` | grafikoni |
+| `results/exp1/*.csv` | recall OpenCV koraka, treniranje, robusnost, osjetljivost |
+| `results/exp1/figures/` | grafikoni |
 | Google Drive | težine, predikcije po slici, slike grešaka |
 
 ## OpenCV recall kandidata (validacija, IoU 0.5)

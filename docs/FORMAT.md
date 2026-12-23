@@ -49,10 +49,10 @@ Prije prvog korištenja: `python -m src.evaluation.check_fake` (provjera na laž
 | Metrike bez određenih slika (analiza osjetljivosti) | `python -m src.evaluation.evaluate --pred ... --split test --exclude 44000020` |
 | Matrica konfuzije, zamjene klasa, recall po veličini, slike s greškama | `python -m src.evaluation.analysis --pred ... --split val --out results/<exp>/analysis` |
 | Upis reda u `results/results.csv` | `python -m src.evaluation.compare add --experiment exp3 --variant yolo_template --seed 0 --pred ... --split val --ms 12.4 --hardware "Colab T4"` |
-| Tabela poređenja i grafovi | `python -m src.evaluation.compare table --split val --out results` |
+| Tabela poređenja i grafovi | `python -m src.evaluation.compare table --split val --out results/comparison` |
 | Robusnost | `run_robustness(predict, experiment, variant)` iz `src/evaluation/robustness.py` (vidi docstring), zatim `python -m src.evaluation.robustness --csv results/robustness_*.csv` |
 | Robusnost eksperimenta 3 (baseline, tt, ttd; 3 seeda) | `python -m src.experiment_3_yolo_template.robustness_exp3 run --runs-dir <runs> --out <folder>`, zatim `... summary --out <folder>` (notebook `04_robustness_colab.ipynb`) |
-| Test skup s cijelom slikom 44000020 i bez nje | `python -m src.experiment_3_yolo_template.sensitivity --results-dir results --out results` |
+| Test skup s cijelom slikom 44000020 i bez nje | `python -m src.experiment_3_yolo_template.sensitivity --results-dir results --out results/exp3` |
 
 U robusnosti eksperimenta 3 poremećaji se primjenjuju samo na test sliku, a template ostaje netaknut (kod pomaka se tačni boxovi pomjeraju zajedno s test slikom).
 
