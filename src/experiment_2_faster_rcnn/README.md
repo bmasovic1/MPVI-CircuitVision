@@ -24,6 +24,8 @@ python -m src.experiment_2_faster_rcnn.timing --weights runs/exp2/test_seed0/mod
 python -m src.experiment_2_faster_rcnn.robustness --weights runs/exp2/test_seed0/model_final.pth --split test --out results/exp2/robustness/robustness_exp2_faster_rcnn_seed0.csv
 ```
 
+Robusnost se ispituje tako da se mijenja samo testna slika, a template ostaje nepromijenjen. To treba imati u vidu kod pada rezultata pri pomaku slike.
+
 ## Fajlovi
 | Fajl | Sadržaj |
 |---|---|

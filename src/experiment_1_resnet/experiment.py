@@ -326,7 +326,7 @@ Grafikoni su u `results/exp1/figures/`; težine, predikcije i slike grešaka na 
         text = text.replace("- [ ] Eksperiment 1: OpenCV + ResNet-18", "- [x] Eksperiment 1: OpenCV + ResNet-18")
     readme.write_text(text, encoding="utf-8")
 
-    journal = root / "docs" / "experiments.md"
+    journal = root / "docs" / "EXPERIMENTS.md"
     lines = [ln for ln in journal.read_text(encoding="utf-8").split("\n") if "| exp1 / `" not in ln]
     end = next(i for i, ln in enumerate(lines) if ln.startswith("| #"))  # tabela dnevnika
     while end < len(lines) and lines[end].startswith("|"):

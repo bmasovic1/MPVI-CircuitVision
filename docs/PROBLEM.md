@@ -5,9 +5,10 @@
 Štampane ploče (PCB) su osnova gotovo svakog elektronskog uređaja, a defekti nastali u proizvodnji (prekinuti ili
 spojeni vodovi, višak ili manjak bakra) mogu uzrokovati kvar cijelog uređaja. Zato se proizvedene ploče provjeravaju,
 tradicionalno vizuelnim pregledom, a sve češće automatskom optičkom inspekcijom (AOI) i metodama dubokog učenja.
-Težina zadatka je u tome što su defekti vrlo sitni u odnosu na cijelu ploču, a neki tipovi se međusobno vizuelno slični.
+Težina zadatka je u tome što su defekti vrlo sitni u odnosu na cijelu ploču, a neki tipovi međusobno vizuelno slični. Mali defekti zauzimaju vrlo mali broj piksela, a smanjivanje mapa karakteristika kroz
+neuronsku mrežu može izgubiti informacije potrebne za lokalizaciju, pa je važno analizirati i uspješnost po veličini defekta.
 
-Ovaj projekat uspoređuje četiri pristupa automatskoj detekciji i klasifikaciji PCB defekata na javnom skupu DeepPCB:
+Ovaj projekat upoređuje četiri pristupa automatskoj detekciji i klasifikaciji PCB defekata na javnom skupu DeepPCB:
 klasičnu obradu slike s klasifikatorom, dvostepeni detektor (Faster R-CNN), jednostepeni detektor (YOLO) u dvije varijante
 (bez i s referentnom slikom) i transformer detektor (RT-DETR). Glavno pitanje je da li referentna (template) slika
 ispravne ploče poboljšava detekciju u odnosu na pristup koji koristi samo sliku s defektima.
@@ -24,7 +25,7 @@ ispravne ploče poboljšava detekciju u odnosu na pristup koji koristi samo slik
 `copper` (višak bakra), `pin-hole` (rupica).
 
 **Mjera uspjeha:** precision, recall, F1 i mAP (pri IoU 0.5, 0.5:0.95 i 0.33), po klasama i ukupno, uz matricu konfuzije i
-vrijeme inferencije. Sve se računa jedinstvenim kodom opisanim u [`EVALUACIJA.md`](EVALUACIJA.md).
+vrijeme inferencije. Sve se računa jedinstvenim kodom (`src/evaluation/`) opisanim u [`FORMAT.md`](FORMAT.md).
 
 ## 3. Dataset
 
@@ -66,26 +67,33 @@ više pristupa pod istim uslovima (isti podaci, isti protokol, isti kod za evalu
 
 ## 5. Pregled literature
 
-**Skupovi podataka i izvorni model.** Tang i sur. [1] objavljuju DeepPCB i detektor koji postiže mAP 98.6% pri 62 FPS. Huang i Wei [2]
-objavljuju drugi javni skup sa šest vrsta sintetizovanih defekata (PKU-Market-PCB). Ove dvije radove najčešće koriste kasniji autori.
+**Skupovi podataka i izvorni modeli.** Tang i sur. [1] objavljuju DeepPCB (1500 parova slika, šest tipova defekata) i detektor
+čiji je ulaz par slika, ispravan šablon i testirana ploča; model postiže mAP 98.6% pri 62 FPS. Huang i Wei [2] objavljuju
+sintetizovani skup od 1386 slika sa šest vrsta defekata (PKU-Market-PCB): 693 slike u pravilnoj orijentaciji i 693 njihove
+rotirane kopije, nastale od 10 ploča-šablona, i predlažu metodu zasnovanu na poređenju s referentnom slikom.
 
-**Dvostepeni detektori.** TDD-Net [3] gradi na Faster R-CNN [8], uz feature pyramid, k-means anchore i online hard example mining,
-a javlja mAP oko 98.9%. Prije citiranja provjeriti u radu na kojem je skupu to izmjereno (vjerovatno PKU, ne DeepPCB).
+**Dvostepeni detektori.** TDD-Net [3] gradi na Faster R-CNN [8] i dodaje feature pyramid, k-means anchore prilagođene sitnim
+defektima i online hard example mining. Na PKU skupu, proširenom isječcima i augmentacijom, javlja mAP@0.5 od 98.90%.
+Taj broj nije izmjeren na DeepPCB-u, pa se ne može direktno porediti s našim rezultatima. Isti rad navodi da referentne
+metode (poređenje s ispravnom pločom) zavise od preciznog poravnanja slika.
 
-**Jednostepeni detektori (YOLO).** YOLO [7] je danas najčešći izbor. YOLO-pdd [4] kombinuje YOLOv5 s višerazinskim modulima sa
-hijerarhijskim rezidualnim vezama radi bolje detekcije sitnih defekata i otpornosti na šum. GESC-YOLO [5] mijenja YOLOv8n da bi model
-bio lagan, cilja defekte manje od 1% površine slike i javlja mAP do 99%.
+**Jednostepeni detektori (YOLO).** YOLO [7] postavlja detekciju kao jedan regresijski problem, pa radi u realnom vremenu.
+Koristimo njegovu savremeniju implementaciju, Ultralytics YOLOv8 [10]. YOLO-pdd [4] kombinuje YOLOv5 s modulom s
+hijerarhijskim rezidualnim vezama i javlja poboljšanje preciznosti, odziva i F1 na skupu PKU-Market-PCB. GESC-YOLO [5]
+preinačuje YOLOv8n da bi model bio lagan, cilja defekte manje od 1% površine slike i javlja mAP od 99%.
 
-**Transformer detektori.** RT-DETR (Zhao i sur. [9]) izbacuje anchore i potiskivanje nemaksimuma. MRC-DETR [6] ga prilagođava za PCB
-i navodi da se RT-DETR na PCB defektima suočava s nedovoljnim izdvajanjem karakteristika i velikom računskom složenošću pri
-spajanju razmjera, te da javnih skupova za neopremljene ploče nema dovoljno.
-
-**Upotreba referentne slike.** U navedenim radovima koje smo pregledali detektori se uglavnom oslanjaju na sliku s defektima, a ne na
-direktnu razliku prema ispravnoj ploči. To nismo sistematski provjerili kroz cijelu literaturu, pa tvrdnju o praznini treba uzeti oprezno.
+**Transformer detektori.** RT-DETR [9] je real-time end-to-end detektor zasnovan na transformeru koji ne traži potiskivanje
+nemaksimuma (NMS). MRC-DETR [6] gradi na RT-DETR-u za neopremljene PCB i objavljuje novi skup, jer navodi da
+visokokvalitetnih podataka za neopremljene ploče nema dovoljno.
 
 ## 6. Praznina i doprinos projekta
 
-Većina pregledanih radova poboljšava arhitekturu (laganiji ili precizniji YOLO) na jednom ulazu. Mi umjesto nove arhitekture ispitujemo:
+Naš doprinos nije nova metoda, nego kontrolisano eksperimentalno poređenje i analiza uticaja referentne slike. Referentna
+slika sama po sebi nije novost: koriste je izvorni DeepPCB model [1] i metoda iz [2]. Za radove [4] do [6] nismo provjerili
+koriste li referentnu sliku. U pregledanim radovima nismo našli jasno dokumentovano kontrolisano poređenje iste moderne
+YOLO arhitekture sa i bez referentne informacije, niti poređenje različitih porodica detektora pod istim protokolom. Ovo nije
+sistematski pregled literature, pa to vrijedi samo koliko nam je poznato. Zato ispitujemo:
+
 1. doprinos referentne slike u kontrolisanom poređenju istog modela sa i bez nje, uz ablaciju ulaza;
 2. poređenje četiri porodice pristupa pod istim protokolom i istim kodom za evaluaciju;
 3. otpornost na šum, promjenu kontrasta i neporavnanje test i template slike;
@@ -103,15 +111,11 @@ Većina pregledanih radova poboljšava arhitekturu (laganiji ili precizniji YOLO
 
 1. S. Tang, F. He, X. Huang, J. Yang, *Online PCB Defect Detector On A New PCB Defect Dataset*, arXiv:1902.06197, 2019.
 2. W. Huang, P. Wei, *A PCB Dataset for Defects Detection and Classification*, arXiv:1901.08204, 2019.
-3. R. Ding, L. Dai, G. Li, H. Liu, *TDD-net: a tiny defect detection network for printed circuit boards*, CAAI Transactions on Intelligence Technology, 2019, doi:10.1049/trit.2019.0019.
+3. R. Ding, L. Dai, G. Li, H. Liu, *TDD-net: a tiny defect detection network for printed circuit boards*, CAAI Transactions on Intelligence Technology, 4(2), 110–116, 2019, doi:10.1049/trit.2019.0019.
 4. B. Liu, D. Chen, X. Qi, *YOLO-pdd: A Novel Multi-scale PCB Defect Detection Method Using Deep Representations with Sequential Images*, arXiv:2407.15427, 2024.
 5. X. Kong, G. Liu, Y. Gao, *GESC-YOLO: Improved Lightweight Printed Circuit Board Defect Detection Based Algorithm*, Sensors 25(10), 3052, 2025, doi:10.3390/s25103052.
 6. J. Cao, H. Wu, X. Zhang, L. Tan, H. Zhang, *MRC-DETR: An Adaptive Multi-Residual Coupled Transformer for Bare Board PCB Defect Detection*, arXiv:2507.03386, 2025.
-7. J. Redmon, S. Divvala, R. Girshick, A. Farhadi, *You Only Look Once: Unified, Real-Time Object Detection*, CVPR 2016.
-8. S. Ren, K. He, R. Girshick, J. Sun, *Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks*, NeurIPS 2015.
-9. Y. Zhao et al., *DETRs Beat YOLOs on Real-time Object Detection*, CVPR 2024 (arXiv:2304.08069).
-10. G. Jocher et al., *Ultralytics YOLOv8*, https://github.com/ultralytics/ultralytics
-
-**Status provjere referenci:** reference 1, 2, 4, 5 i 6 provjerene su (naslov, autori, godina, izvor). Referenca 3: naslov i izdavač provjereni,
-autore i DOI još jednom uporediti s originalnim PDF-om. Reference 7-10 navedene su po sjećanju i **nisu provjerene**; prije predaje
-provjeriti autore, godinu i izvor (posebno 9). Brojke iz radova (npr. 98.9% za TDD-Net, 99% za GESC-YOLO) citirati tek nakon provjere u originalnom radu.
+7. J. Redmon, S. Divvala, R. Girshick, A. Farhadi, *You Only Look Once: Unified, Real-Time Object Detection*, CVPR 2016, 779–788.
+8. S. Ren, K. He, R. Girshick, J. Sun, *Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks*, NIPS 2015, 91–99.
+9. Y. Zhao, W. Lv, S. Xu, J. Wei, G. Wang, Q. Dang, Y. Liu, J. Chen, *DETRs Beat YOLOs on Real-time Object Detection*, CVPR 2024, 16965–16974 (arXiv:2304.08069).
+10. G. Jocher, A. Chaurasia, J. Qiu, *Ultralytics YOLOv8*, 2023, https://github.com/ultralytics/ultralytics (za treniranje korištena verzija 8.4.204).

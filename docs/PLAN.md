@@ -4,10 +4,10 @@
 
 | # | Eksperiment | Šta ispituje | Nosilac | Folder |
 |---|---|---|---|---|
-| 1 | OpenCV + ResNet-18 | koliko se može postići klasičnom obradom slike i klasifikacijom izdvojenih regija | Član 1 | `src/experiment_1_resnet/` |
+| 1 | OpenCV + ResNet-18 | koliko se može postići klasičnom obradom slike i klasifikacijom izdvojenih regija | Nedim Džindo | `src/experiment_1_resnet/` |
 | 2 | Faster R-CNN | dvostepena detekcija objekata (torchvision, 6 klasa + pozadina) | Hatab Yahia-Aissa | `src/experiment_2_faster_rcnn/` |
 | 3 | YOLO baseline + YOLO + template | doprinos referentne slike, uz kontrolisano poređenje i ablaciju | Berin Mašović | `src/experiment_3_yolo_template/` |
-| 4 | RT-DETR | transformer-based detekcija objekata | Član 4 | `src/experiment_4_rtdetr/` |
+| 4 | RT-DETR | transformer-based detekcija objekata | Asmir Prašović | `src/experiment_4_rtdetr/` |
 
 **Zajedničku evaluaciju (`src/evaluation/`) piše Berin Mašović.**
 
@@ -36,8 +36,8 @@ Svaki nosilac eksperimenta priprema adapter koji predikcije svog modela zapisuje
 
 | Faza | Zajednički cilj | Rezultat koji se vidi u repou |
 |---|---|---|
-| 1. Zajednička osnova | Validacija anotacija, EDA, fiksiranje splitova i formata predikcija; evaluaciju piše Berin, a ostali u međuvremenu pripremaju svoj loader | `src/evaluation/`, `notebooks/01_eda`, dokumentovan split |
-| 2. Prve verzije | Svaki član implementira minimalnu verziju svog eksperimenta;| prvi rezultati u `results/`, unosi u `docs/experiments.md` |
+| 1. Zajednička osnova | Validacija anotacija, EDA, fiksiranje splitova i formata predikcija; evaluaciju piše Berin, a ostali u međuvremenu pripremaju svoj loader | `src/evaluation/`, `src/data/eda.py`, dokumentovan split |
+| 2. Prve verzije | Svaki član implementira minimalnu verziju svog eksperimenta;| prvi rezultati u `results/`, unosi u `docs/EXPERIMENTS.md` |
 | 3. Poboljšanja | Template varijanta i ablacija; optimizacija Faster R-CNN, RT-DETR i klasičnog pristupa | poredbene tabele, grafovi, analiza grešaka |
 | 4. Završna evaluacija | Konačno poređenje na test skupu, robusnost, demo, poster i izvještaj | finalni `results.csv`, `demo/`, poster i izvještaj |
 
@@ -69,7 +69,7 @@ Sva četiri eksperimenta su planirani ciljevi. RT-DETR i Faster R-CNN mogu zahti
 - **Nedim Džindo:** implementacija i eksperimentalna analiza OpenCV + ResNet-18 pristupa.
 - **Hatab Yahia-Aissa:** implementacija i eksperimentalna analiza Faster R-CNN pristupa, uključujući vlastiti dataset loader.
 - **Berin Mašović:** YOLO baseline, YOLO + template i ablacija; čuva kontrolisane uslove poređenja; piše zajedničku evaluaciju i kod za robusnost.
-- **Član 4:** implementacija i eksperimentalna analiza RT-DETR pristupa.
+- **Asmir Prašović:** implementacija i eksperimentalna analiza RT-DETR pristupa.
 - **Svi nosioci eksperimenata:** adapter koji predikcije svog modela zapisuje u zajedničkom formatu i pokretanje evaluacije i robusnosti nad svojim modelom.
 
 Svi članovi dodatno učestvuju u pregledu rezultata, dokumentaciji, vizualizacijama, posteru, zaključcima i pripremi za usmeni ispit. Svaki član treba imati vidljiv tehnički doprinos kroz kod, eksperimente i analizu, a ne samo dokumentaciju.
