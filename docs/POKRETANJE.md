@@ -72,6 +72,26 @@ results/robustness_exp1/                           robustness_exp1_<varijanta>_<
 `results/<eksperiment>/`. Notebook 01 pri pokretanju prepisuje kod eksperimenta 1 starom verzijom (te izmjene ne commitovati),
 a u notebooku 07 putanju `results/robustness_exp3_summary.csv` treba zamijeniti s `results/exp3/robustness_summary.csv`.
 
+## Grafikoni iz sačuvanih predikcija
+
+`scripts/make_figures.py` iz predikcija jednog modela pravi slike s istim imenima za sva četiri eksperimenta, bez ponovnog
+treniranja. Treba dataset (`python scripts/download_data.py`) i `predictions_test.json` za **seed 0**, preuzet s Drivea.
+
+```text
+python -m scripts.make_figures --exp exp3 --variant yolo_baseline --pred <put>/predictions_test.json
+```
+
+`--variant` je ime varijante kao u `results/results.csv`. U `results/<exp>/figures/` nastaju:
+
+| Fajl | Sadržaj |
+|---|---|
+| `confusion_matrix_<varijanta>_test.png` | matrica konfuzije |
+| `per_class_pr_<varijanta>_test.png` | AP i precision-recall po klasama |
+| `errors_<varijanta>_<slika>.png` | detekcije na slikama 12000085, 90100011 i 90100012 |
+
+Skripta stane ako se mAP@0.5 iz predikcija ne slaže s `results.csv` (druga varijanta, seed ili skup). Postojeće slike ne
+prepisuje, osim uz `--overwrite`.
+
 ## 2. Okruženje
 
 **Lokalno** (podaci, testovi, evaluacija, grafikoni; bez GPU-a):

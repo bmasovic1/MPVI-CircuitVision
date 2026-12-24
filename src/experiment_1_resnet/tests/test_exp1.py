@@ -125,12 +125,12 @@ def test_write_docs_is_repeatable(tmp_path):
     recall = pd.DataFrame({"recall@0.5": [0.97]})
     for _ in range(2):
         write_docs(tmp_path, paths, "test", "http://drive", recall, "14.12.2026.")
-    journal = (tmp_path / "docs" / "EXPERIMENTS.md").read_text()
+    journal = (tmp_path / "docs" / "EXPERIMENTS.md").read_text(encoding="utf-8")
     assert journal.count("| exp1 / `") == 2 and journal.count("## Eksperiment 1: detalji") == 1
     assert "| 7 |" in journal and "| 8 |" in journal and "| 6 | staro |" in journal
-    readme = (tmp_path / "README.md").read_text()
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
     assert readme.count("## Rezultati eksperimenta 1") == 1 and "- [x] Eksperiment 1" in readme
-    assert (tmp_path / "docs" / "POKRETANJE.md").read_text() == "http://drive\n"
+    assert (tmp_path / "docs" / "POKRETANJE.md").read_text(encoding="utf-8") == "http://drive\n"
 
 
 def test_saved_model_is_reused_only_with_same_config(tmp_path):

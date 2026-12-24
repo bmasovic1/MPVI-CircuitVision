@@ -266,13 +266,16 @@ def plot_comparison(rows, split, out_dir):
     # 4) tačnost naspram brzine; vrijeme varira između pokretanja, pa su prikazana oba odstupanja
     timed = [e for e in agg if e["ms_per_image"]]
     if timed:
-        fig, ax = plt.subplots(figsize=(6.5, 4.6))
-        for e in timed:
+        fig, ax = plt.subplots(figsize=(10, 4.8))
+        markers = "osD^v<>Pph*X"
+        for i, e in enumerate(timed):
             c = colors[e["experiment"]]
             ax.errorbar(e["ms_per_image"][0], e["mAP50"][0], xerr=e["ms_per_image"][1] or 0, yerr=e["mAP50"][1] or 0,
-                        fmt="o", color=c, capsize=3)
-            ax.annotate(e["variant"], (e["ms_per_image"][0], e["mAP50"][0]), fontsize=8, xytext=(6, 5),
-                        textcoords="offset points")
+                        fmt=markers[i % len(markers)], color=c, capsize=3,
+                        label=f'{e["variant"]}  ({e["mAP50"][0]:.3f}, {e["ms_per_image"][0]:.1f} ms)')
+        # legenda umjesto natpisa uz tačke, jer se natpisi bliskih modela preklapaju
+        ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=8, frameon=False,
+                  title="varijanta (mAP@0.5, vrijeme)", title_fontsize=8)
         hw = sorted({h for e in timed for h in e["hardware"]})
         ax.set_xlabel("vrijeme po slici [ms]" + (f" ({'; '.join(hw)})" if hw else ""))
         ax.set_ylabel("mAP@0.5")
