@@ -25,7 +25,7 @@ Svi eksperimenti (1-4) moraju pisati predikcije u istom formatu da bi `src/evalu
 - Eksperiment 1 bez klasifikatora (samo lokalizacija) upisuje `"cls": 0`; evaluacija ga tada računa kao detekciju bez klase.
 
 ## Evaluacija (`src/evaluation/`)
-- Isti skupovi za sve: validacija iz `src/data/to_yolo.py` (seed 42) za odluke, test skup samo za konačno poređenje.
+- Isti skupovi za sve: validacija iz `src/data/to_yolo.py` (seed 42) za odluke. Test skup se ne koristi za treniranje ni izbor modela, nego za konačno poređenje. Prag pouzdanosti za Precision, Recall i F1 bira se po najboljem F1 na skupu koji se ocjenjuje, pa i na testu, zbog čega su te tri metrike blago optimistične; mAP ne zavisi od praga.
 - Metrike: precision, recall, F1, mAP@0.5, mAP@0.5:0.95 i **mAP/F1 pri IoU 0.33** (prag iz izvornog rada DeepPCB).
 - IoU se računa na pikselnim boxovima; jedan GT box može se upariti s najviše jednom predikcijom.
 - Matrica konfuzije i metrike po klasi.

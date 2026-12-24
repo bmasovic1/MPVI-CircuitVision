@@ -25,7 +25,7 @@ Svaki nosilac eksperimenta priprema adapter koji predikcije svog modela zapisuje
 ## Zajednički protokol
 
 1. Prije treniranja dogovoriti fiksne train/validation/test podjele, format anotacija i format predikcija.
-2. Validacijski skup koristiti za izbor hiperparametara i odluke tokom razvoja; test skup ne koristiti za tuning, nego samo za konačno poređenje.
+2. Validacijski skup koristiti za izbor hiperparametara i odluke tokom razvoja. Test skup se ne koristi za treniranje ni izbor modela, nego za konačno poređenje. Prag pouzdanosti za Precision, Recall i F1 bira se po najboljem F1 na skupu koji se ocjenjuje, pa i na testu, zbog čega su te tri metrike blago optimistične; mAP ne zavisi od praga.
 3. Svi modeli moraju predavati predikcije u formatu iz [`FORMAT.md`](FORMAT.md), u pikselnim koordinatama originalne slike 640×640.
 4. Prijaviti precision, recall, F1, mAP@0.5, mAP@0.5:0.95 i metrike pri IoU 0.33 radi poređenja s izvornim DeepPCB radom.
 5. Vrijeme inferencije mjeriti na istom hardveru, uz isti batch size i isti protokol zagrijavanja.

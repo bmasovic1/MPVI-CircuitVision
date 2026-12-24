@@ -194,6 +194,7 @@ Prosjek ± odstupanje preko 3 seeda. Potpune tabele i grafikoni su u [`results/c
 | Faster R-CNN + template | 0.993 ± 0.001 | 0.786 ± 0.004 | 0.983 ± 0.001 | 122.8 |
 | RT-DETR-L + template | 0.993 ± 0.002 | 0.752 ± 0.038 | 0.986 ± 0.002 | 43.0 |
 | YOLOv8n `tt` | 0.986 ± 0.001 | 0.753 ± 0.018 | 0.976 ± 0.002 | 9.8 |
+| YOLOv8n `ttd` | 0.985 ± 0.001 | 0.743 ± 0.019 | 0.968 ± 0.003 | 8.3 |
 | Faster R-CNN | 0.972 ± 0.002 | 0.774 ± 0.002 | 0.951 ± 0.002 | 118.6 |
 | RT-DETR-L | 0.967 ± 0.008 | 0.725 ± 0.038 | 0.947 ± 0.010 | 43.0 |
 | OpenCV + ResNet-18 (template) | 0.964 ± 0.003 | 0.618 ± 0.002 | 0.967 ± 0.001 | 26.7 |
