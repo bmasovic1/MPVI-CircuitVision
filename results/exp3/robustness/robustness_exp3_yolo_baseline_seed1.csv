@@ -1,0 +1,17 @@
+experiment,variant,perturbation,level,mAP50,mAP50_95,mAP33,f1,delta_mAP50
+exp3,yolo_baseline,clean,0,0.9578,0.7303,0.9622,0.9377,0.0
+exp3,yolo_baseline,noise,5,0.9173,0.5248,0.9219,0.8792,-0.0404
+exp3,yolo_baseline,noise,10,0.9132,0.5573,0.9176,0.8687,-0.0446
+exp3,yolo_baseline,noise,20,0.8803,0.6508,0.8848,0.8273,-0.0775
+exp3,yolo_baseline,blur,0.5,0.9615,0.7472,0.9638,0.9384,0.0037
+exp3,yolo_baseline,blur,1.0,0.9595,0.7403,0.9622,0.9321,0.0017
+exp3,yolo_baseline,blur,2.0,0.9202,0.6597,0.9283,0.8801,-0.0375
+exp3,yolo_baseline,contrast,0.5,0.8518,0.3789,0.8789,0.8332,-0.106
+exp3,yolo_baseline,contrast,0.75,0.938,0.5375,0.9478,0.9187,-0.0198
+exp3,yolo_baseline,contrast,1.5,0.9541,0.6168,0.9617,0.9377,-0.0037
+exp3,yolo_baseline,brightness,0.7,0.9593,0.7227,0.9642,0.9354,0.0016
+exp3,yolo_baseline,brightness,1.3,0.958,0.7351,0.9616,0.9366,0.0002
+exp3,yolo_baseline,shift,1,0.9586,0.7339,0.9617,0.9377,0.0009
+exp3,yolo_baseline,shift,2,0.9574,0.7335,0.9602,0.9349,-0.0004
+exp3,yolo_baseline,shift,4,0.9609,0.7325,0.9634,0.9358,0.0032
+exp3,yolo_baseline,shift,8,0.9593,0.7304,0.9621,0.9345,0.0016
