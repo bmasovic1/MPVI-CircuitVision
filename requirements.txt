@@ -1,5 +1,5 @@
-# Testovi provjereni s: numpy 2.5.4, pandas 3.0.6, matplotlib 3.11.2, pillow 13.0.0, pytest 9.2.0,
-# torch 2.16.0, torchvision 0.29.2. Za treniranje YOLO i RT-DETR modela korišten je ultralytics 8.4.204.
+# Za treniranje YOLO i RT-DETR modela korišten je ultralytics 8.4.204.
+# Ostali paketi nisu zaključani, da instalacija na Colabu koristi njegove verzije.
 numpy
 pandas
 matplotlib
@@ -7,7 +7,6 @@ pillow
 opencv-python
 pyyaml
 tqdm
-scikit-learn
 torch
 torchvision
 ultralytics==8.4.204

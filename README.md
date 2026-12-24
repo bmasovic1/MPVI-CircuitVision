@@ -51,14 +51,25 @@ Potpun opis problema i pregled literature: [`docs/PROBLEM.md`](docs/PROBLEM.md).
 git clone https://github.com/bmasovic1/MPVI-CircuitVision
 cd MPVI-CircuitVision
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-python -m pip install numpy pillow matplotlib          # dovoljno za podatke i evaluaciju
-python scripts/download_data.py                        # preuzima DeepPCB u data/
-python -m src.data.to_yolo                             # pravi data/yolo (train/val/test)
-python -m src.evaluation.check_fake                    # provjera evaluacije, mora ispisati SVE PROVJERE PROŠLE
 ```
 
-Modeli se treniraju na Google Colabu (GPU), gdje su dostupni i ostali paketi (`ultralytics`, `torch`, `torchvision`).
-Puni popis paketa je u `requirements.txt`; lokalna instalacija svih paketa nije potrebna za podatke i evaluaciju.
+**Podaci i evaluacija** (dovoljna je minimalna instalacija):
+
+```bash
+python -m pip install numpy pillow matplotlib
+python scripts/download_data.py                        # preuzima DeepPCB u data/
+python -m src.evaluation.check_fake                    # mora ispisati SVE PROVJERE PROŠLE
+```
+
+**Testovi i treniranje** (svi paketi, uključujući `torch`, `ultralytics` i `pytest`):
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest src/experiment_1_resnet/tests         # isto za ostala tri eksperimenta
+python -m src.data.to_yolo                             # data/yolo za eksperimente 3 i 4
+```
+
+Modeli su trenirani na Google Colabu (GPU).
 
 ## Rezultati eksperimenta 1 (OpenCV + ResNet-18, test skup, 500 slika)
 
@@ -211,11 +222,12 @@ mAP@0.5 na test skupu kada se poremeti samo testna slika (modeli koji dobijaju t
 
 ## Budući koraci
 
-- Poravnanje test i template slike prije detekcije, kao u eksperimentu 1.
-- Augmentacija pomaka, kontrasta i svjetline testne slike pri treniranju.
+- **Optimizacija YOLOv8n s referentnom slikom (`tt`):** learning rate, batch size i broj epoha, uz izbor na validaciji.
+- Veća ulazna rezolucija za sitne defekte.
+- Poravnanje slika prije detekcije i augmentacija pomaka, kontrasta i svjetline testne slike.
 - Provjera na slikama stvarnih ploča sa stvarnim defektima.
-- Više seedova i ujednačen budžet treniranja za sve detektore.
-- Varijanta bez kanala razlike za Faster R-CNN i RT-DETR.
+- Kraće vrijeme obrade uz očuvanje tačnosti.
+- Ujednačen budžet treniranja, više seedova i prag pouzdanosti biran na validaciji.
 
 ## Evaluacija modela
 
@@ -228,7 +240,7 @@ python -m src.evaluation.evaluate --pred results/<eksperiment>/predictions_val.j
 
 Analiza grešaka, tabela poređenja, mjerenje vremena i robusnost opisani su u [`docs/FORMAT.md`](docs/FORMAT.md).
 Opcija `--exclude` (npr. `--exclude 44000020`) izuzima navedene slike iz evaluacije, za analizu osjetljivosti.
-Svi modeli se mjere istim kodom, na istom validacijskom skupu; test skup se koristi samo za konačno poređenje.
+Svi modeli se mjere istim kodom i na istoj podjeli; test skup se ne koristi za treniranje ni izbor modela, nego za konačno poređenje. Izuzetak je prag pouzdanosti za Precision, Recall i F1: bira se po najboljem F1 na skupu koji se ocjenjuje, pa i na testu, zbog čega su te tri vrijednosti blago optimistične. mAP ne zavisi od tog praga.
 
 ## Struktura
 
