@@ -289,3 +289,7 @@ python -m pytest src/experiment_2_faster_rcnn/tests     # 11 testova bez GPU-a i
 python -m pytest src/experiment_1_resnet/tests          # 14 testova (OpenCV obrada, isječci, treniranje, spremanje težina, upis dokumentacije); trebaju torch, torchvision, opencv i pandas
 python -m pytest src/experiment_4_rtdetr/tests          # 15 testova bez GPU-a i bez dataseta (pomoćne funkcije, kanali templatea, robustnost, sažetak i graf)
 ```
+
+## 7. Demo
+
+Notebook `notebooks/08_demo_colab.ipynb` (T4 GPU, Run all) preuzme težine s Drivea, provjeri modele na 6 primjera i ispiše `gradio.live` link. U aplikaciju se učita slika ploče i njen template, a ona prikaže detekcije sva 4 eksperimenta (varijante s templateom, seed 0). Detalji: [`demo/README.md`](../demo/README.md).
