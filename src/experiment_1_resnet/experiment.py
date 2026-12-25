@@ -1,6 +1,6 @@
 """Evaluacija, grafikoni i dokumentacija prema pravilima tima.
 
-U repo (results/) idu results.csv, mali CSV-ovi s prefiksom exp1 i grafikoni u results/figures/exp1/.
+U repo (results/) idu results.csv, mali CSV-ovi s prefiksom exp1 i grafikoni u results/exp1/figures/.
 Na Drive idu težine, predikcije po slici i slike grešaka.
 """
 import csv
@@ -48,7 +48,7 @@ class Paths:
 
     @property
     def figures(self) -> Path:
-        return self.results / "figures" / EXPERIMENT
+        return self.results / EXPERIMENT / "figures"
 
     @property
     def csv(self) -> Path:
@@ -113,7 +113,7 @@ def error_analysis(cfg: Config, seed: int, split: str, paths: Paths) -> str:
 
 
 def comparison_figures(split: str, paths: Paths) -> str:
-    """Timska tabela i grafikoni za exp1 (kao results/figures/exp3)."""
+    """Timska tabela i grafikoni za exp1 (kao results/exp3/figures)."""
     table = team_command("src.evaluation.compare", "table", "--csv", paths.csv, "--split", split,
                          "--experiment", EXPERIMENT, "--out", paths.drive / "results" / f"{EXPERIMENT}_tables",
                          "--plots-out", paths.figures)
@@ -126,7 +126,7 @@ def plot_training(records: dict, paths: Paths) -> None:
     log = pd.DataFrame([{"variant": v, "seed": s, **row, "train_seconds": r["seconds"]}
                         for (v, s), r in records.items() for row in r["history"]])
     paths.figures.mkdir(parents=True, exist_ok=True)
-    log.to_csv(paths.results / f"{EXPERIMENT}_training.csv", index=False)
+    log.to_csv(paths.results / EXPERIMENT / f"training.csv", index=False)
     mean = log.groupby(["variant", "epoch"]).mean(numeric_only=True)
     fig, ax = plt.subplots(1, 3, figsize=(15, 3.8))
     for variant in log.variant.unique():
@@ -204,7 +204,7 @@ def summarize_robustness(seeds, split: str, paths: Paths) -> pd.DataFrame:
         summary[f"{metric}_std"] = groups[metric].std().fillna(0).round(4)
     summary = summary.reset_index()
     paths.results.mkdir(parents=True, exist_ok=True)
-    summary.to_csv(paths.results / f"robustness_{EXPERIMENT}_summary.csv", index=False)
+    summary.to_csv(paths.results / EXPERIMENT / "robustness_summary.csv", index=False)
     plot_robustness_summary(summary, split, paths.figures / f"robustness_{EXPERIMENT}.png")
     return summary
 
@@ -253,7 +253,7 @@ def sensitivity(variants, seeds, paths: Paths) -> pd.DataFrame:
                 rows.append({"variant": variant, "seed": seed, "metric": metric, "all": full[metric],
                              "without": without[metric], "delta": without[metric] - full[metric]})
     table = pd.DataFrame(rows)
-    table.to_csv(paths.results / f"{EXPERIMENT}_sensitivity_{SENSITIVE_IMAGE}.csv", index=False)
+    table.to_csv(paths.results / EXPERIMENT / f"sensitivity_{SENSITIVE_IMAGE}.csv", index=False)
     return table.groupby(["variant", "metric"])[["all", "without", "delta"]].mean().round(4)
 
 
@@ -276,7 +276,7 @@ def _replace_block(text: str, block: str, before: str | None = None) -> str:
 def _extra_results(paths: Paths, split: str) -> str:
     """Tabela robusnosti i osjetljivost za dnevnik, iz već izračunatih CSV fajlova."""
     text = ""
-    robustness = paths.results / f"robustness_{EXPERIMENT}_summary.csv"
+    robustness = paths.results / EXPERIMENT / "robustness_summary.csv"
     if robustness.exists():
         data = pd.read_csv(robustness)
         columns = {("clean", 0): "clean", ("noise", 20): "šum 20", ("blur", 2): "zamućenje 2",
@@ -286,7 +286,7 @@ def _extra_results(paths: Paths, split: str) -> str:
             rows = data[data.variant == variant].set_index(["perturbation", "level"]).mAP50_mean
             lines.append(f"| `{variant}` | " + " | ".join(f"{rows[k]:.3f}" for k in columns) + " |")
         text += f"\n\n**Robusnost (mAP@0.5, skup {split}; kvari se samo testna slika).**\n\n" + "\n".join(lines)
-    sensitive = paths.results / f"{EXPERIMENT}_sensitivity_{SENSITIVE_IMAGE}.csv"
+    sensitive = paths.results / EXPERIMENT / f"sensitivity_{SENSITIVE_IMAGE}.csv"
     if split == "test" and sensitive.exists():
         delta = pd.read_csv(sensitive).query("metric == 'mAP50'").groupby("variant").delta.mean()
         text += (f"\n\n**Bez slike `{SENSITIVE_IMAGE}`** mAP@0.5 se mijenja za "
@@ -320,13 +320,13 @@ def write_docs(root: Path, paths: Paths, split: str, drive_link: str, recall: pd
 {table}
 
 Prosjek ± odstupanje preko {n_seeds} seeda. {note} Poređenje mAP@0.5: {verdict}.
-Grafikoni su u `results/figures/exp1/`; težine, predikcije i slike grešaka na Driveu: {link}"""
+Grafikoni su u `results/exp1/figures/`; težine, predikcije i slike grešaka na Driveu: {link}"""
     text = _replace_block(readme.read_text(encoding="utf-8"), block, before="## Evaluacija modela")
     if split == "test":
         text = text.replace("- [ ] Eksperiment 1: OpenCV + ResNet-18", "- [x] Eksperiment 1: OpenCV + ResNet-18")
     readme.write_text(text, encoding="utf-8")
 
-    journal = root / "docs" / "experiments.md"
+    journal = root / "docs" / "EXPERIMENTS.md"
     lines = [ln for ln in journal.read_text(encoding="utf-8").split("\n") if "| exp1 / `" not in ln]
     end = next(i for i, ln in enumerate(lines) if ln.startswith("| #"))  # tabela dnevnika
     while end < len(lines) and lines[end].startswith("|"):

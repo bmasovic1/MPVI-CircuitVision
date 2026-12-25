@@ -4,7 +4,7 @@ Slika 44000020_test.jpg ima ucrtane okvire i nazive klasa u samim pikselima (doc
 svi rezultati se prijavljuju i na cijelom službenom test skupu i bez te slike, a slika se ne izuzima zavisno od rezultata.
 Ne treba GPU ni treniranje: čita već sačuvane predikcije results/exp3_<varijanta>/seed<N>/predictions_test.json.
 
-  python -m src.experiment_3_yolo_template.sensitivity --results-dir results --out results
+  python -m src.experiment_3_yolo_template.sensitivity --results-dir results --out results/exp3
 """
 import argparse
 import csv
@@ -74,7 +74,7 @@ def run(results_dir, out_dir, seeds=(0, 1, 2), variants=VARIANTS, root="data/Dee
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--results-dir", default="results")
-    ap.add_argument("--out", default="results")
+    ap.add_argument("--out", default="results/exp3")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--root", default="data/DeepPCB")
     a = ap.parse_args()

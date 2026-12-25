@@ -8,17 +8,19 @@ Ovaj vodič vodi korak po korak od praznog računara do svih rezultata. Dio za z
 |---|---|---|
 | Kod, notebookovi, dokumentacija, testovi | GitHub repozitorij | mali |
 | `results/results.csv`: **svi rezultati** (varijanta, seed, skup, mAP, P, R, F1, vrijeme, hardver, commit) | repozitorij | oko 3 KB |
-| `results/robustness_exp3_summary.csv`: rezultati robusnosti (prosjek ± odstupanje preko seedova) | repozitorij | oko 4 KB |
-| `results/robustness_exp2_summary.csv`: rezultati robusnosti eksperimenta 2 (prosjek ± odstupanje preko seedova) | repozitorij | oko 4 KB |
+| `results/exp3/robustness_summary.csv`: rezultati robusnosti (prosjek ± odstupanje preko seedova) | repozitorij | oko 4 KB |
+| `results/exp2/robustness_summary.csv`: rezultati robusnosti eksperimenta 2 (prosjek ± odstupanje preko seedova) | repozitorij | oko 4 KB |
 | `results/exp2/`: predikcije eksperimenta 2 na validaciji (`predictions_val.json`) i robusnost po seedovima (`robustness/`) | repozitorij | oko 400 KB |
-| `results/exp1_*.csv`: eksperiment 1 (recall OpenCV koraka, tok treniranja, osjetljivost na sliku `44000020`) i `results/robustness_exp1_summary.csv`: robustnost eksperimenta 1 | repozitorij | oko 25 KB |
-| `results/figures/exp1/`: grafikoni eksperimenta 1 (poređenje, robustnost, matrice konfuzije, krive treniranja, primjeri OpenCV koraka) | repozitorij | oko 1.4 MB |
-| `results/figures/exp3/`: grafikoni eksperimenta 3 za izvještaj i poster (svaki eksperiment ima svoj podfolder u `results/figures/`) | repozitorij | oko 1 MB |
-| `results/figures/exp2/`: graf robusnosti eksperimenta 2 (`robustness_exp2.png`) | repozitorij | oko 80 KB |
-| `results/robustness_exp4_summary.csv`: robusnost eksperimenta 4 (prosjek ± odstupanje preko seedova) i `results/exp4/robustness/`: po seedovima | repozitorij | oko 40 KB |
-| `results/exp4_sensitivity_44000020.csv`: eksperiment 4, test skup s cijelom slikom `44000020` i bez nje | repozitorij | manje od 1 KB |
-| `results/figures/exp4/`: grafikoni eksperimenta 4 (poređenje, matrice konfuzije, primjeri grešaka, robustnost, krive treniranja) | repozitorij | oko 3 MB |
-| Težine modela (`best.pt`), predikcije po slici, analize grešaka sa slikama, krive treniranja | Google Drive: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing** | oko 100 MB samo za eksperiment 3 |
+| `results/exp1/*.csv`: eksperiment 1 (recall OpenCV koraka, tok treniranja, osjetljivost na sliku `44000020`) i `results/exp1/robustness_summary.csv`: robustnost eksperimenta 1 | repozitorij | oko 25 KB |
+| `results/exp1/figures/`: grafikoni eksperimenta 1 (poređenje, robustnost, matrice konfuzije, krive treniranja, primjeri OpenCV koraka) | repozitorij | oko 1.4 MB |
+| `results/exp3/figures/`: grafikoni eksperimenta 3 za izvještaj i poster (svaki eksperiment ima svoj folder `results/<eksperiment>/`) | repozitorij | oko 1 MB |
+| `results/exp2/figures/`: graf robusnosti eksperimenta 2 (`robustness_exp2.png`) | repozitorij | oko 80 KB |
+| `results/exp4/robustness_summary.csv`: robusnost eksperimenta 4 (prosjek ± odstupanje preko seedova) i `results/exp4/robustness/`: po seedovima | repozitorij | oko 40 KB |
+| `results/exp4/sensitivity_44000020.csv`: eksperiment 4, test skup s cijelom slikom `44000020` i bez nje | repozitorij | manje od 1 KB |
+| `results/exp4/figures/`: grafikoni eksperimenta 4 (poređenje, matrice konfuzije, primjeri grešaka, robustnost, krive treniranja) | repozitorij | oko 3 MB |
+| `results/comparison/`: zajedničko poređenje sva četiri eksperimenta | repozitorij | oko 1 MB |
+| Eksperiment 2: težine modela (`model_final.pth`), predikcije po slici, analize grešaka, robusnost | Google Drive (zaseban folder): **https://drive.google.com/drive/folders/1jdwBfb-q650OUElFqp5N68EJ4mKSL4Ue?usp=sharing** | 6 modela |
+| Eksperiment 3: težine modela (`best.pt`), predikcije po slici, analize grešaka sa slikama, krive treniranja | Google Drive: **https://drive.google.com/drive/folders/17yWHl91H85XOvYfQihRyCDrlnpBDEK_6?usp=sharing** | oko 100 MB samo za eksperiment 3 |
 | Eksperiment 1: težine modela (`best.pt`), predikcije po slici, analize grešaka sa slikama | Google Drive (zaseban folder): **https://drive.google.com/drive/folders/1vP5VdSzTI3uP4tYB6Bbm89S4nDtSIRdf?usp=sharing** | oko 270 MB samo težine (6 modela), uz predikcije i slike grešaka |
 | Eksperiment 4: težine modela (`best.pt`), predikcije po slici, krive treniranja | Google Drive (zaseban folder): **https://drive.google.com/drive/folders/1YOYQU9bU6BOeHokmQpvjSk1iqG29z2E4?usp=sharing** | oko 66 MB po modelu (6 modela) |
 | Dataset DeepPCB | nije ni u repozitoriju ni na Driveu; svako ga preuzima skriptom `scripts/download_data.py` (licenca samo za istraživanje) | 134 MB |
@@ -34,7 +36,7 @@ results/sensitivity_44000020/                      analiza osjetljivosti (cijeli
 
 `<varijanta>` je `yolo_baseline`, `yolo_template_ttd`, `yolo_template_tt` ili `yolo_template_d`.
 
-Eksperiment 2 (Faster R-CNN) ima svoj folder `exp2/` u istom `circuitvision/` folderu:
+Eksperiment 2 (Faster R-CNN) ima svoj folder `exp2/` na Driveu (link u tabeli iznad):
 
 ```
 exp2/<model>/              model_final.pth (težine), last.pth (checkpoint za nastavak), config.json, log.csv, timing.json,
@@ -51,7 +53,7 @@ runs/exp4_<varijanta>/seed<N>/weights/best.pt     težine, train_info.json (traj
 results/exp4_<varijanta>/seed<N>/                  predictions_val.json, predictions_test.json
 results/results_exp4.csv                           redovi koje trening dopisuje (kopiraju se u results/results.csv)
 results/robustness_exp4/                           robustness_exp4_<varijanta>_seed<N>.csv, robustness_exp4_summary.{md,csv,png}
-results/sensitivity_exp4/                          exp4_sensitivity_44000020.{md,csv}
+results/sensitivity_exp4/                          sensitivity_44000020.{md,csv}
 ```
 
 `<varijanta>` je `rtdetr` (samo test slika) ili `rtdetr_template_ttd` (test, template i razlika).
@@ -65,6 +67,30 @@ results/robustness_exp1/                           robustness_exp1_<varijanta>_<
 ```
 
 `<varijanta>` je `resnet18_template` ili `resnet18_test` (isti OpenCV korak, mreža vidi test + template + razliku, odnosno samo testni isječak).
+
+**Napomena o notebookovima.** Notebookovi su pisani za raniju strukturu `results/`. Ono što naprave treba ručno prebaciti u
+`results/<eksperiment>/`. Notebook 01 pri pokretanju prepisuje kod eksperimenta 1 starom verzijom (te izmjene ne commitovati),
+a u notebooku 07 putanju `results/robustness_exp3_summary.csv` treba zamijeniti s `results/exp3/robustness_summary.csv`.
+
+## Grafikoni iz sačuvanih predikcija
+
+`scripts/make_figures.py` iz predikcija jednog modela pravi slike s istim imenima za sva četiri eksperimenta, bez ponovnog
+treniranja. Treba dataset (`python scripts/download_data.py`) i `predictions_test.json` za **seed 0**, preuzet s Drivea.
+
+```text
+python -m scripts.make_figures --exp exp3 --variant yolo_baseline --pred <put>/predictions_test.json
+```
+
+`--variant` je ime varijante kao u `results/results.csv`. U `results/<exp>/figures/` nastaju:
+
+| Fajl | Sadržaj |
+|---|---|
+| `confusion_matrix_<varijanta>_test.png` | matrica konfuzije |
+| `per_class_pr_<varijanta>_test.png` | AP i precision-recall po klasama |
+| `errors_<varijanta>_<slika>.png` | detekcije na slikama 12000085, 90100011 i 90100012 |
+
+Skripta stane ako se mAP@0.5 iz predikcija ne slaže s `results.csv` (druga varijanta, seed ili skup). Postojeće slike ne
+prepisuje, osim uz `--overwrite`.
 
 ## 2. Okruženje
 
@@ -94,11 +120,11 @@ Svaki model upisuje predikcije u formatu iz [`FORMAT.md`](FORMAT.md), a evaluaci
 python -m src.evaluation.evaluate --pred <predictions_val.json> --split val                 # metrike jednog modela
 python -m src.evaluation.evaluate --pred <predictions_test.json> --split test --exclude 44000020   # bez jedne slike
 python -m src.evaluation.analysis --pred <predictions_val.json> --split val --out <folder>   # matrica konfuzije, zamjene klasa, slike s greškama
-python -m src.evaluation.compare table --split test --out results --plots-out results/figures/exp3 --experiment exp3   # tabela i grafikoni iz results.csv
-python -m src.evaluation.compare table --split val --out results --plots-out results/figures/exp3 --experiment exp3
+python -m src.evaluation.compare table --split test --out results/exp3 --plots-out results/exp3/figures --experiment exp3   # tabela i grafikoni iz results.csv
+python -m src.evaluation.compare table --split val --out results/exp3 --plots-out results/exp3/figures --experiment exp3
 ```
 
-`compare table` piše tabelu `comparison_<skup>.md` u `--out` i grafikone `comparison_map`, `comparison_metrics`, `comparison_seeds` i `comparison_speed` (po skupu) u `--plots-out`. U repozitoriju (`results/figures/exp3/`) čuvamo `comparison_metrics`, `comparison_seeds`, `comparison_speed` i `robustness_exp3`; `comparison_map` je sadržan u `comparison_metrics`. Opcija `--experiment` uzima samo redove jednog eksperimenta; bez nje se porede svi eksperimenti iz `results.csv`, a takvo zajedničko poređenje se sprema u `results/figures/`.
+`compare table` piše tabelu `comparison_<skup>.md` u `--out` i grafikone `comparison_map`, `comparison_metrics`, `comparison_seeds` i `comparison_speed` (po skupu) u `--plots-out`. U repozitoriju (`results/exp3/figures/`) čuvamo `comparison_metrics`, `comparison_seeds`, `comparison_speed` i `robustness_exp3`; `comparison_map` je sadržan u `comparison_metrics`. Opcija `--experiment` uzima samo redove jednog eksperimenta; bez nje se porede svi eksperimenti iz `results.csv`, a takvo zajedničko poređenje se sprema u `results/comparison/`.
 
 ## 4. Eksperiment 3: YOLO s referentnom slikom (Berin Mašović)
 
@@ -121,16 +147,17 @@ python -m src.experiment_3_yolo_template.yolo_baseline run --model yolov8n.pt --
 python -m src.experiment_3_yolo_template.yolo_template run --mode ttd --model yolov8n.pt --seeds 0 1 2 --epochs 100 --imgsz 640 \
     --project runs/exp3_yolo_template_ttd --splits val test          # isto za --mode tt i --mode d
 python -m src.experiment_3_yolo_template.robustness_exp3 run --variants tt baseline ttd --seeds 0 1 2 \
-    --runs-dir runs --out results/robustness_exp3 --results-csv results/results.csv
-python -m src.experiment_3_yolo_template.robustness_exp3 summary --variants baseline tt ttd --out results/robustness_exp3
-python -m src.experiment_3_yolo_template.sensitivity --results-dir results --out results/sensitivity_44000020
+    --runs-dir runs --out results/exp3/robustness --results-csv results/results.csv
+python -m src.experiment_3_yolo_template.robustness_exp3 summary --variants baseline tt ttd --out results/exp3/robustness
+cp results/exp3/robustness/robustness_exp3_summary.csv results/exp3/robustness_summary.csv
+python -m src.experiment_3_yolo_template.sensitivity --results-dir results --out results/exp3
 ```
 
 Grafikon robustnosti se iz sažetka crta bez GPU-a:
 
 ```bash
-python -m src.experiment_3_yolo_template.robustness_exp3 plot --summary-csv results/robustness_exp3_summary.csv \
-    --out results/figures/exp3/robustness_exp3.png
+python -m src.experiment_3_yolo_template.robustness_exp3 plot --summary-csv results/exp3/robustness_summary.csv \
+    --out results/exp3/figures/robustness_exp3.png
 ```
 
 Robustnost je ispitana za `baseline`, `tt` i `ttd`; varijanta `d` nije obuhvaćena tom analizom. Koraci robustnosti i osjetljivosti ne treniraju ništa: učitavaju težine i predikcije koje su već nastale u koracima 1 do 3. Robustnost za 9 modela traje oko 1 do 2 sata na T4. Svaki model provjerava da "clean" rezultat odgovara `results.csv` (razlika najviše 0.005); ako piše UPOZORENJE, rezultati robusnosti se ne tumače.
@@ -155,17 +182,17 @@ Sve se vrti u notebooku `notebooks/01_resnet18_colab.ipynb` (T4 GPU) u 8 koraka 
 | 1. okruženje i podaci | Drive, repozitorij, DeepPCB | statistika skupa |
 | 2. kod | snima module u `src/experiment_1_resnet/` | |
 | 3. testovi | `pytest`, `check_fake`, probni prolaz na 16 slika | zaustavlja se ako nešto padne |
-| 4. OpenCV analiza | recall kandidata, isječci | `results/exp1_opencv_recall.csv`, slike |
-| 5. treniranje | 6 modela; sačuvani se samo učitavaju | `runs/exp1_<varijanta>/seed<N>/` na Driveu, `results/exp1_training.csv` |
-| 6. validacija | predikcije, `compare add`, `compare table`, analiza grešaka | redovi u `results.csv`, `results/figures/exp1/` |
-| 7. test i robustnost | isto na testu, 4 varijante robustnosti, osjetljivost | `results/robustness_exp1_summary.csv`, `results/exp1_sensitivity_44000020.csv` |
+| 4. OpenCV analiza | recall kandidata, isječci | `results/exp1/opencv_recall.csv`, slike |
+| 5. treniranje | 6 modela; sačuvani se samo učitavaju | `runs/exp1_<varijanta>/seed<N>/` na Driveu, `results/exp1/training.csv` |
+| 6. validacija | predikcije, `compare add`, `compare table`, analiza grešaka | redovi u `results.csv`, `results/exp1/figures/` |
+| 7. test i robustnost | isto na testu, 4 varijante robustnosti, osjetljivost | `results/exp1/robustness_summary.csv`, `results/exp1/sensitivity_44000020.csv` |
 | 8. dokumentacija | upisuje rezultate u README i dnevnik, pravi ZIP | `exp1_za_repo.zip` |
 
 Redovi u `results/results.csv` se upisuju zajedničkom komandom `compare add`; stari red istog modela se prije toga briše, pa ponovno pokretanje ne pravi duplikate. Kontrolne varijante robustnosti (`resnet18_template_noalign`, `resnet18_template_nobinarize`, jedan seed) isključuju poravnanje, odnosno binarizaciju, i ne ulaze u `results.csv`. Red `clean` svakog modela mora se poklopiti s test redom u `results.csv` (razlika najviše 0.005).
 
 Vrijeme po slici eksperimenta 1 uključuje cijeli OpenCV dio (na CPU-u) i klasifikaciju isječaka, pa nije direktno uporedivo s brojkama ostalih eksperimenata koje mjere samo mrežu.
 
-Testovi bez GPU-a: `python -m pytest src/experiment_1_resnet/tests`. Rezultati i tumačenje: [`experiments.md`](experiments.md).
+Testovi bez GPU-a: `python -m pytest src/experiment_1_resnet/tests`. Rezultati i tumačenje: [`EXPERIMENTS.md`](EXPERIMENTS.md).
 
 Isto iz komandne linije (na računaru s GPU-om)
 
@@ -180,7 +207,7 @@ python -m src.experiment_1_resnet.run all --test                 # sve gore redo
 python -m src.experiment_1_resnet.run all --quick                # brza proba (2 epohe, 1 seed, malo slika) u runs/quick_run/
 ```
 
-Zajedničke opcije: `--seeds 0 1 2`, `--epochs 20`, `--overwrite` (trenira i računa ponovo iako rezultati postoje), `--results results` (CSV-ovi i grafikoni koji idu u repozitorij) i `--drive runs/exp1` (težine, predikcije po slici i slike grešaka; `runs/` je u `.gitignore`, a na Drive se kopira ručno). Komanda `evaluate` trenira modele kojih nema; ako težine postoje, samo ih učitava, ali se prekida s greškom ako su trenirane s drugom konfiguracijom (tada `--overwrite`). Za pravi tok prvo `evaluate --split val`, a `--split test` tek na kraju; robustnost se računa na skupu koji se navede (`--split`). Komandna linija ne mijenja `README.md` ni `experiments.md`: brojke se upisuju iz `results/results.csv` i CSV-ova s prefiksom `exp1_`.
+Zajedničke opcije: `--seeds 0 1 2`, `--epochs 20`, `--overwrite` (trenira i računa ponovo iako rezultati postoje), `--results results` (CSV-ovi i grafikoni koji idu u repozitorij) i `--drive runs/exp1` (težine, predikcije po slici i slike grešaka; `runs/` je u `.gitignore`, a na Drive se kopira ručno). Komanda `evaluate` trenira modele kojih nema; ako težine postoje, samo ih učitava, ali se prekida s greškom ako su trenirane s drugom konfiguracijom (tada `--overwrite`). Za pravi tok prvo `evaluate --split val`, a `--split test` tek na kraju; robustnost se računa na skupu koji se navede (`--split`). Komandna linija ne mijenja `README.md` ni `EXPERIMENTS.md`: brojke se upisuju iz `results/results.csv` i CSV-ova u `results/exp1/`.
 
 ### Eksperiment 2: Faster R-CNN (Hatab Yahia-Aissa)
 
@@ -211,14 +238,14 @@ python -m src.evaluation.analysis --pred runs/exp2/run1/predictions_val.json --s
 # vrijeme inferencije (batch 1, 10 zagrijavanja, prosjek 100) i upis u results.csv
 python -m src.experiment_2_faster_rcnn.timing --weights runs/exp2/run1/model_final.pth --json-out runs/exp2/run1/timing.json
 python -m src.evaluation.compare add --experiment exp2 --variant faster_rcnn --seed 0 --pred runs/exp2/run1/predictions_test.json \
-    --split test --ms <ms_mean iz timing.json> --hardware "Colab T4"                                  # isto za --split val
+    --split test --ms <ms_mean iz timing.json> --hardware "Tesla T4, x86_64"                                  # isto za --split val
 
 # robustnost jednog modela (test skup); sažetak i graf preko seedova prave zadnje dvije ćelije notebooka
 python -m src.experiment_2_faster_rcnn.robustness --weights runs/exp2/run1/model_final.pth --split test \
     --out results/exp2/robustness/robustness_exp2_faster_rcnn_seed0.csv
 ```
 
-Robustnost za 6 modela traje oko 2 do 2.5 sata na T4. Red `clean` svakog modela mora dati isti mAP@0.5 kao test red u `results.csv`. Rezultati, tumačenje i ograničenja: [`experiments.md`](experiments.md) (odjeljci "Eksperiment 2").
+Robustnost za 6 modela traje oko 2 do 2.5 sata na T4. Red `clean` svakog modela mora dati isti mAP@0.5 kao test red u `results.csv`. Rezultati, tumačenje i ograničenja: [`EXPERIMENTS.md`](EXPERIMENTS.md) (odjeljci "Eksperiment 2").
 
 ### Eksperiment 4: RT-DETR (Asmir Prašović)
 
@@ -243,12 +270,13 @@ python -m src.experiment_4_rtdetr.rtdetr_template run --mode ttd --model rtdetr-
 
 # robustnost obje varijante (test skup), sažetak i osjetljivost (slika 44000020)
 python -m src.experiment_4_rtdetr.robustness_exp4 run --variants rtdetr ttd --seeds 0 1 2 --runs-dir runs \
-    --out results/robustness_exp4 --results-csv results/results.csv
-python -m src.experiment_4_rtdetr.robustness_exp4 summary --variants rtdetr ttd --out results/robustness_exp4
-python -m src.experiment_4_rtdetr.sensitivity --results-dir results --out results/sensitivity_exp4
+    --out results/exp4/robustness --results-csv results/results.csv
+python -m src.experiment_4_rtdetr.robustness_exp4 summary --variants rtdetr ttd --out results/exp4/robustness
+cp results/exp4/robustness/robustness_exp4_summary.csv results/exp4/robustness_summary.csv
+python -m src.experiment_4_rtdetr.sensitivity --results-dir results --out results/exp4
 ```
 
-Robustnost za 6 modela traje oko 40 minuta na T4. Red `clean` svakog modela mora dati isti mAP@0.5 kao test red u `results.csv`; ako piše UPOZORENJE ili "nema reference", `--results-csv` ne pokazuje na pravi fajl. Na Colabu je to `results_exp4.csv` na Driveu. Konačne epohe i batch (50 i 8) razlikuju se od YOLO-a (100 i 16), pa poređenje s eksperimentom 3 nije kontrolisano. Rezultati i tumačenje: [`experiments.md`](experiments.md) (odjeljci "Eksperiment 4").
+Robustnost za 6 modela traje oko 40 minuta na T4. Red `clean` svakog modela mora dati isti mAP@0.5 kao test red u `results.csv`; ako piše UPOZORENJE ili "nema reference", `--results-csv` ne pokazuje na pravi fajl. Na Colabu je to `results_exp4.csv` na Driveu. Konačne epohe i batch (50 i 8) razlikuju se od YOLO-a (100 i 16), pa poređenje s eksperimentom 3 nije kontrolisano. Rezultati i tumačenje: [`EXPERIMENTS.md`](EXPERIMENTS.md) (odjeljci "Eksperiment 4").
 
 Svaki eksperiment upisuje isti format predikcija i redove u isti `results/results.csv`, pa ga zajednička evaluacija iz odjeljka 3 poredi bez izmjena.
 

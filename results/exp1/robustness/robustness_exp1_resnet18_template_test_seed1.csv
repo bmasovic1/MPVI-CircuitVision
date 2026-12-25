@@ -1,0 +1,17 @@
+experiment,variant,perturbation,level,mAP50,mAP50_95,mAP33,f1,delta_mAP50
+exp1,resnet18_template,clean,0,0.9661,0.6208,0.9802,0.9682,0.0
+exp1,resnet18_template,noise,5,0.9661,0.6208,0.9802,0.9682,0.0
+exp1,resnet18_template,noise,10,0.9661,0.6208,0.9802,0.9682,0.0
+exp1,resnet18_template,noise,20,0.966,0.6208,0.9801,0.9675,-0.0001
+exp1,resnet18_template,blur,0.5,0.966,0.6208,0.9802,0.968,-0.0001
+exp1,resnet18_template,blur,1.0,0.9704,0.6408,0.981,0.9744,0.0043
+exp1,resnet18_template,blur,2.0,0.9406,0.579,0.9555,0.9548,-0.0255
+exp1,resnet18_template,contrast,0.5,0.9661,0.6208,0.9802,0.9682,0.0
+exp1,resnet18_template,contrast,0.75,0.9661,0.6208,0.9802,0.9682,0.0
+exp1,resnet18_template,contrast,1.5,0.9661,0.6208,0.9802,0.9682,0.0
+exp1,resnet18_template,brightness,0.7,0.9661,0.6208,0.9802,0.9682,0.0
+exp1,resnet18_template,brightness,1.3,0.9661,0.6208,0.9802,0.9682,-0.0
+exp1,resnet18_template,shift,1,0.9632,0.6212,0.978,0.9651,-0.0029
+exp1,resnet18_template,shift,2,0.9608,0.6177,0.9746,0.9658,-0.0053
+exp1,resnet18_template,shift,4,0.9623,0.6171,0.9757,0.9674,-0.0038
+exp1,resnet18_template,shift,8,0.9616,0.6178,0.9748,0.9671,-0.0045

@@ -116,7 +116,7 @@ def test_rows_are_replaced_not_duplicated(tmp_path):
 def test_write_docs_is_repeatable(tmp_path):
     (tmp_path / "docs").mkdir()
     (tmp_path / "README.md").write_text("- [ ] Eksperiment 1: OpenCV + ResNet-18\n\n## Evaluacija modela\n")
-    (tmp_path / "docs" / "experiments.md").write_text("| # | x |\n|---|---|\n| 6 | staro |\n")
+    (tmp_path / "docs" / "EXPERIMENTS.md").write_text("| # | x |\n|---|---|\n| 6 | staro |\n")
     (tmp_path / "docs" / "POKRETANJE.md").write_text("[dopuniti link na Drive za eksperiment 1]\n")
     paths = Paths(tmp_path / "results", tmp_path / "drive")
     for variant in ("resnet18_template", "resnet18_test"):
@@ -125,12 +125,12 @@ def test_write_docs_is_repeatable(tmp_path):
     recall = pd.DataFrame({"recall@0.5": [0.97]})
     for _ in range(2):
         write_docs(tmp_path, paths, "test", "http://drive", recall, "14.12.2026.")
-    journal = (tmp_path / "docs" / "experiments.md").read_text()
+    journal = (tmp_path / "docs" / "EXPERIMENTS.md").read_text(encoding="utf-8")
     assert journal.count("| exp1 / `") == 2 and journal.count("## Eksperiment 1: detalji") == 1
     assert "| 7 |" in journal and "| 8 |" in journal and "| 6 | staro |" in journal
-    readme = (tmp_path / "README.md").read_text()
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
     assert readme.count("## Rezultati eksperimenta 1") == 1 and "- [x] Eksperiment 1" in readme
-    assert (tmp_path / "docs" / "POKRETANJE.md").read_text() == "http://drive\n"
+    assert (tmp_path / "docs" / "POKRETANJE.md").read_text(encoding="utf-8") == "http://drive\n"
 
 
 def test_saved_model_is_reused_only_with_same_config(tmp_path):

@@ -4,7 +4,7 @@ Upis rezultata jednog eksperimenta iz fajla s predikcijama:
   python -m src.evaluation.compare add --experiment exp3 --variant yolo_template --seed 0 \
       --pred results/exp3/predictions_val.json --split val --ms 12.4 --hardware "Colab T4"
 Tabela poređenja i grafovi:
-  python -m src.evaluation.compare table --split val --out results --plots-out results/figures/exp3 --experiment exp3
+  python -m src.evaluation.compare table --split val --out results/exp3 --plots-out results/exp3/figures --experiment exp3
 
 Kolone results.csv prate docs/FORMAT.md. Precision, recall i F1 u njemu su pri pragu pouzdanosti s najboljim F1
 (IoU 0.5), da ne zavise od proizvoljnog praga.
@@ -266,13 +266,16 @@ def plot_comparison(rows, split, out_dir):
     # 4) tačnost naspram brzine; vrijeme varira između pokretanja, pa su prikazana oba odstupanja
     timed = [e for e in agg if e["ms_per_image"]]
     if timed:
-        fig, ax = plt.subplots(figsize=(6.5, 4.6))
-        for e in timed:
+        fig, ax = plt.subplots(figsize=(10, 4.8))
+        markers = "osD^v<>Pph*X"
+        for i, e in enumerate(timed):
             c = colors[e["experiment"]]
             ax.errorbar(e["ms_per_image"][0], e["mAP50"][0], xerr=e["ms_per_image"][1] or 0, yerr=e["mAP50"][1] or 0,
-                        fmt="o", color=c, capsize=3)
-            ax.annotate(e["variant"], (e["ms_per_image"][0], e["mAP50"][0]), fontsize=8, xytext=(6, 5),
-                        textcoords="offset points")
+                        fmt=markers[i % len(markers)], color=c, capsize=3,
+                        label=f'{e["variant"]}  ({e["mAP50"][0]:.3f}, {e["ms_per_image"][0]:.1f} ms)')
+        # legenda umjesto natpisa uz tačke, jer se natpisi bliskih modela preklapaju
+        ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=8, frameon=False,
+                  title="varijanta (mAP@0.5, vrijeme)", title_fontsize=8)
         hw = sorted({h for e in timed for h in e["hardware"]})
         ax.set_xlabel("vrijeme po slici [ms]" + (f" ({'; '.join(hw)})" if hw else ""))
         ax.set_ylabel("mAP@0.5")
@@ -303,8 +306,8 @@ def main():
     t_ = sub.add_parser("table", help="tabela poređenja i grafovi iz results.csv")
     t_.add_argument("--csv", default=DEFAULT_CSV)
     t_.add_argument("--split", default="val", choices=["val", "test"])
-    t_.add_argument("--out", default="results", help="folder za tabelu poređenja (.md)")
-    t_.add_argument("--plots-out", help="folder za grafikone (zadano isto što i --out, npr. results/figures/exp3)")
+    t_.add_argument("--out", default="results/comparison", help="folder za tabelu poređenja (.md)")
+    t_.add_argument("--plots-out", help="folder za grafikone (zadano isto što i --out, npr. results/exp3/figures)")
     t_.add_argument("--experiment", help="samo ovaj eksperiment (npr. exp3); bez toga se porede svi eksperimenti u results.csv")
     a = ap.parse_args()
 
