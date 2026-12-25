@@ -25,7 +25,7 @@ Glavno istraživačko pitanje je da li korištenje referentne (template) slike m
 - [x] Eksperiment 4: RT-DETR-L, samo test slika i test + template (3 seeda; rezultati ispod i u [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md))
 - [x] Eksperiment 4: robustnost (isti poremećaji kao za eksperimente 1 do 3, test skup, 3 seeda) i analiza osjetljivosti (rezultati u [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md))
 - [x] Demo: detekcije sva 4 eksperimenta za sliku i template, pokreće se na Colabu (uputstvo u [`demo/README.md`](demo/README.md))
-- [ ] Poster i izvještaj
+- [x] Poster i izvještaj
 
 Plan rada, istraživačka pitanja i nosioci: [`docs/PLAN.md`](docs/PLAN.md) · Format predikcija i alati za evaluaciju: [`docs/FORMAT.md`](docs/FORMAT.md) · Dnevnik eksperimenata: [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md)
 
